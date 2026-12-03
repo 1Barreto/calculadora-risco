@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Painel de Risco — Calculadora de Entradas Rápidas</title>
+  <meta name="description" content="Calculadora de risco para entradas rápidas: calcule tamanho de posição, alavancagem e perda por distância de stop instantaneamente." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Mobile overlay -->
+    <div class="sidebar-overlay" id="sidebarOverlay" aria-hidden="true"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar" aria-label="Navegação e configurações rápidas">
+      <div class="sidebar-top-glow" aria-hidden="true"></div>
+
+      <div class="brand-row">
+        <div class="brand-left">
+          <div class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 19V13" />
+              <path d="M9.5 19V8" />
+              <path d="M15 19V11" />
+              <path d="M20.5 19V5" />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-title">Painel de Risco</span>
+            <span class="brand-sub">Entradas rápidas</span>
+          </div>
+        </div>
+        <button class="icon-btn collapse-btn" id="collapseSidebarBtn" title="Recolher menu" aria-label="Recolher menu">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="15 18 9 12 15 6" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="greeting-block">
+        <h1 class="greeting-title" id="greetingText">Bom dia,<br />Rafael</h1>
+        <p class="greeting-date" id="currentDate">—</p>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-group">
+          <span class="nav-group-label">Modo de cálculo</span>
+          <button class="nav-item active" data-mode="risk" id="navModeRisk">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7" rx="1.5" />
+              <rect x="14" y="3" width="7" height="7" rx="1.5" />
+              <rect x="3" y="14" width="7" height="7" rx="1.5" />
+              <rect x="14" y="14" width="7" height="7" rx="1.5" />
+            </svg>
+            <span>Risco Fixo ($)</span>
+            <span class="nav-active-pill" aria-hidden="true"></span>
+          </button>
+          <button class="nav-item" data-mode="position" id="navModePosition">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2v20" />
+              <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+            </svg>
+            <span>Posição Fixa ($)</span>
+            <span class="nav-active-pill" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label">Presets de risco</span>
+          <div class="preset-list" id="riskPresetList">
+            <button class="preset-row" data-risk-pct="0.5">
+              <span class="preset-dot dot-emerald"></span>
+              <span class="preset-name">Conservador</span>
+              <span class="preset-val">0.5%</span>
+            </button>
+            <button class="preset-row" data-risk-pct="1">
+              <span class="preset-dot dot-emerald"></span>
+              <span class="preset-name">Padrão</span>
+              <span class="preset-val">1.0%</span>
+            </button>
+            <button class="preset-row" data-risk-pct="2">
+              <span class="preset-dot dot-amber"></span>
+              <span class="preset-name">Moderado</span>
+              <span class="preset-val">2.0%</span>
+            </button>
+            <button class="preset-row" data-risk-pct="3">
+              <span class="preset-dot dot-coral"></span>
+              <span class="preset-name">Agressivo</span>
+              <span class="preset-val">3.0%</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="nav-group">
+          <span class="nav-group-label">Parâmetros</span>
+          <div class="sidebar-control">
+            <div class="sidebar-control-head">
+              <label for="feeInput">Taxa (por lado %)</label>
+              <span class="sidebar-control-hint" id="feeRoundtripHint">0.00% total</span>
+            </div>
+            <div class="mini-input-wrap">
+              <input type="number" id="feeInput" min="0" max="2" step="0.01" value="0" inputmode="decimal" />
+              <span class="mini-input-suffix">%</span>
+            </div>
+            <div class="micro-chips" id="feeChips">
+              <button type="button" class="micro-chip active" data-fee="0">0%</button>
+              <button type="button" class="micro-chip" data-fee="0.02">0.02%</button>
+              <button type="button" class="micro-chip" data-fee="0.05">0.05%</button>
+              <button type="button" class="micro-chip" data-fee="0.1">0.10%</button>
+            </div>
+          </div>
+
+          <div class="sidebar-control">
+            <div class="sidebar-control-head">
+              <span>Moeda</span>
+            </div>
+            <div class="segmented-mini" role="group" aria-label="Selecionar moeda">
+              <button type="button" class="seg-btn active" data-currency="USD">USD ($)</button>
+              <button type="button" class="seg-btn" data-currency="BRL">BRL (R$)</button>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <span class="nav-group-label">Sistema</span>
+        <button type="button" class="nav-item footer-btn" id="resetBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+          </svg>
+          <span>Resetar padrão</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Content -->
+    <div class="main-wrap">
+      <!-- Top Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Abrir menu">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <button class="icon-btn expand-sidebar-btn" id="expandSidebarBtn" title="Expandir menu" aria-label="Expandir menu">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="9 18 15 12 9 6" />
+            </svg>
+          </button>
+          <div class="breadcrumb">
+            <svg class="bc-home" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
+            <span class="bc-muted">Painel</span>
+            <span class="bc-sep">/</span>
+            <span class="bc-current" id="breadcrumbMode">Risco Fixo</span>
+            <span class="bc-pipe">|</span>
+            <span class="bc-sub" id="breadcrumbSub">Cálculo rápido de posição e stop</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="stepper-pill" title="Ajustar risco rapidamente">
+            <button type="button" class="stepper-btn" id="riskStepDown" aria-label="Diminuir risco">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="15 18 9 12 15 6" />
+              </svg>
+            </button>
+            <span class="stepper-value" id="topbarRiskBadge">2.0%</span>
+            <button type="button" class="stepper-btn" id="riskStepUp" aria-label="Aumentar risco">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Workspace Content -->
+      <main class="content">
+        <!-- Quick Entry Inputs Bar -->
+        <section class="input-bar card" aria-label="Entradas da calculadora">
+          <div class="input-field-group">
+            <div class="field-header">
+              <label for="accountInput">Tamanho da Conta</label>
+              <div class="quick-chips" id="accountChips">
+                <button type="button" class="chip" data-account="500">$500</button>
+                <button type="button" class="chip" data-account="1000">$1k</button>
+                <button type="button" class="chip" data-account="2500">$2.5k</button>
+                <button type="button" class="chip" data-account="5000">$5k</button>
+                <button type="button" class="chip" data-account="10000">$10k</button>
+              </div>
+            </div>
+            <div class="input-box">
+              <span class="input-prefix" data-currency-symbol>$</span>
+              <input type="number" id="accountInput" min="1" step="any" value="1000" placeholder="1000" inputmode="decimal" />
+            </div>
+          </div>
+
+          <div class="input-field-group" id="riskInputGroup">
+            <div class="field-header">
+              <label for="riskUsdInput">Risco Desejado</label>
+              <div class="quick-chips" id="riskUsdChips">
+                <button type="button" class="chip" data-risk-usd="10">$10</button>
+                <button type="button" class="chip" data-risk-usd="20">$20</button>
+                <button type="button" class="chip" data-risk-usd="50">$50</button>
+                <button type="button" class="chip" data-risk-usd="100">$100</button>
+              </div>
+            </div>
+            <div class="dual-input-row">
+              <div class="input-box input-box-grow">
+                <span class="input-prefix" data-currency-symbol>$</span>
+                <input type="number" id="riskUsdInput" min="0.01" step="any" value="20" placeholder="20" inputmode="decimal" />
+              </div>
+              <div class="input-box input-box-pct">
+                <input type="number" id="riskPctInput" min="0.01" max="100" step="0.1" value="2" placeholder="2" inputmode="decimal" />
+                <span class="input-suffix">%</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Shown in Risk Mode: Target Stop % -->
+          <div class="input-field-group" id="stopInputGroup">
+            <div class="field-header">
+              <label for="stopPctInput">Distância do Stop</label>
+              <div class="quick-chips" id="stopChips">
+                <button type="button" class="chip" data-stop="0.3">0.3%</button>
+                <button type="button" class="chip active" data-stop="0.5">0.5%</button>
+                <button type="button" class="chip" data-stop="1">1.0%</button>
+                <button type="button" class="chip" data-stop="2">2.0%</button>
+              </div>
+            </div>
+            <div class="input-box">
+              <input type="number" id="stopPctInput" min="0.05" max="100" step="0.05" value="0.5" placeholder="0.5" inputmode="decimal" />
+              <span class="input-suffix">%</span>
+            </div>
+          </div>
+
+          <!-- Shown in Position Mode: Fixed Position Size -->
+          <div class="input-field-group hidden" id="positionInputGroup">
+            <div class="field-header">
+              <label for="fixedPositionInput">Tamanho da Posição</label>
+              <div class="quick-chips" id="positionChips">
+                <button type="button" class="chip" data-pos-mult="1">1x</button>
+                <button type="button" class="chip" data-pos-mult="2">2x</button>
+                <button type="button" class="chip" data-pos-mult="5">5x</button>
+                <button type="button" class="chip" data-pos-mult="10">10x</button>
+              </div>
+            </div>
+            <div class="input-box">
+              <span class="input-prefix" data-currency-symbol>$</span>
+              <input type="number" id="fixedPositionInput" min="1" step="any" value="4000" placeholder="4000" inputmode="decimal" />
+            </div>
+          </div>
+        </section>
+
+        <!-- 6 KPI Cards Grid (3x2 matching screenshot) -->
+        <section class="kpi-grid" aria-label="Resumo do cálculo">
+          <!-- Card 1: Hero Position Size (or Max Stop in Position Mode) -->
+          <article class="card kpi-card kpi-hero" id="heroCard">
+            <div class="kpi-head">
+              <span class="kpi-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M12 8v8" />
+                  <path d="M8 12h8" />
+                </svg>
+                <span id="kpi1Label">Tamanho da posição</span>
+              </span>
+              <button type="button" class="copy-pill" id="copyHeroBtn" title="Copiar valor">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                </svg>
+                <span>Copiar</span>
+              </button>
+            </div>
+            <div class="kpi-body-row">
+              <div class="kpi-value value-emerald" id="kpi1Value">$4,000.00</div>
+              <div class="kpi-sparkline" id="heroSparkline" aria-hidden="true"></div>
+            </div>
+            <div class="kpi-foot">
+              <span class="pill-badge" id="kpi1Badge">Stop em 0.50%</span>
+              <span class="kpi-meta" id="kpi1Meta">8 stops na tabela</span>
+            </div>
+          </article>
+
+          <!-- Card 2: Risk % of Account (with progress bar like Taxa de poupança) -->
+          <article class="card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+                <span>Risco da conta</span>
+              </span>
+              <span class="status-tag" id="riskStatusTag">Moderado</span>
+            </div>
+            <div class="kpi-value value-emerald" id="kpi2Value">2.0%</div>
+            <div class="progress-track" aria-hidden="true">
+              <div class="progress-fill" id="riskProgressFill" style="width: 20%"></div>
+            </div>
+            <div class="kpi-foot kpi-foot-end">
+              <span class="kpi-meta" id="kpi2Meta">quanto da conta está em risco</span>
+            </div>
+          </article>
+
+          <!-- Card 3: Required Leverage -->
+          <article class="card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+                </svg>
+                <span id="kpi3Label">Alavancagem necessária</span>
+              </span>
+            </div>
+            <div class="kpi-value" id="kpi3Value">4.00x</div>
+            <div class="kpi-foot">
+              <span class="pill-badge" id="kpi3Badge">Conta $1,000</span>
+              <span class="kpi-meta" id="kpi3Meta">exposição sobre saldo</span>
+            </div>
+          </article>
+
+          <!-- Card 4: Loss at Stop (like Saídas in coral red) -->
+          <article class="card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 5v14" />
+                  <path d="M19 12l-7 7-7-7" />
+                </svg>
+                <span id="kpi4Label">Perda no stop</span>
+              </span>
+            </div>
+            <div class="kpi-value value-coral" id="kpi4Value">-$20.00</div>
+            <div class="kpi-foot">
+              <span class="pill-badge" id="kpi4Badge">sem taxas</span>
+              <span class="kpi-meta" id="kpi4Meta">saldo pós-stop: $980</span>
+            </div>
+          </article>
+
+          <!-- Card 5: Stop Máximo (1x) / Sem Alavancagem -->
+          <article class="card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+                <span id="kpi5Label">Stop para 1x (Spot)</span>
+              </span>
+            </div>
+            <div class="kpi-value kpi-value-md" id="kpi5Value">2.00%</div>
+            <div class="kpi-foot">
+              <span class="pill-badge" id="kpi5Badge">Posição $1,000</span>
+              <span class="kpi-meta" id="kpi5Meta">sem alavancagem</span>
+            </div>
+          </article>
+
+          <!-- Card 6: Alvos R:R 1:2 / 1:3 -->
+          <article class="card kpi-card">
+            <div class="kpi-head">
+              <span class="kpi-label">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="10" />
+                  <circle cx="12" cy="12" r="6" />
+                  <circle cx="12" cy="12" r="2" />
+                </svg>
+                <span>Alvos de retorno</span>
+              </span>
+            </div>
+            <div class="kpi-value kpi-value-md" id="kpi6Value">+$40.00</div>
+            <div class="kpi-foot">
+              <span class="pill-badge" id="kpi6Badge">1:2 (+1.00%)</span>
+              <span class="kpi-meta" id="kpi6Meta">1:3 = +$60.00</span>
+            </div>
+          </article>
+        </section>
+
+        <!-- Middle Interactive Chart Panel (matching Entradas x Saídas) -->
+        <section class="card chart-card" aria-label="Gráfico de posição por distância de stop">
+          <div class="card-header-row">
+            <div>
+              <h2 class="section-title" id="chartTitle">Posição × Distância do Stop</h2>
+              <p class="section-sub" id="chartSub">Tamanho da entrada para manter o risco exato de $20.00 — clique em qualquer barra para selecionar o stop</p>
+            </div>
+            <div class="chart-legend" id="chartLegend">
+              <span class="legend-item"><span class="legend-dot dot-emerald"></span><span id="legendBar1">Posição ($)</span></span>
+              <span class="legend-item"><span class="legend-dot dot-coral"></span><span id="legendBar2">Perda ($)</span></span>
+              <span class="legend-item"><span class="legend-line"></span><span id="legendLine">Alavancagem (x)</span></span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="chartWrap">
+            <svg id="stopChartSvg" class="chart-svg" viewBox="0 0 960 250" preserveAspectRatio="none" role="img" aria-label="Gráfico de barras e linha de posição por stop"></svg>
+            <div class="chart-tooltip hidden" id="chartTooltip" role="tooltip"></div>
+          </div>
+        </section>
+
+        <!-- Bottom Table & Heatmap Matrix (matching GASTOS POR CATEGORIA, MÊS A MÊS) -->
+        <section class="table-section" aria-label="Tabela rápida de stops e matriz de risco">
+          <div class="table-header-bar">
+            <div class="table-tabs" role="tablist">
+              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="quick-table" id="tabQuickTable">
+                TABELA RÁPIDA POR DISTÂNCIA DE STOP
+              </button>
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="heatmap" id="tabHeatmap">
+                MATRIZ DE RISCO × STOP (HEATMAP)
+              </button>
+            </div>
+
+            <div class="table-actions">
+              <form class="add-stop-form" id="addStopForm">
+                <input type="number" id="customStopInput" min="0.05" max="50" step="0.05" placeholder="+ Stop %" aria-label="Adicionar distância de stop em %" inputmode="decimal" />
+                <button type="submit" class="add-stop-btn" title="Adicionar stop à tabela">Adicionar</button>
+              </form>
+              <span class="table-hint" id="tableHint">clique num valor para copiar</span>
+            </div>
+          </div>
+
+          <!-- Tab 1: Quick Stop Table -->
+          <div class="card table-card" id="panelQuickTable">
+            <div class="table-scroll">
+              <table class="data-table" id="quickStopTable">
+                <thead id="quickTableHead"></thead>
+                <tbody id="quickTableBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 2: Heatmap Matrix -->
+          <div class="card table-card hidden" id="panelHeatmap">
+            <div class="table-scroll">
+              <table class="heatmap-table" id="heatmapTable">
+                <thead id="heatmapHead"></thead>
+                <tbody id="heatmapBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
