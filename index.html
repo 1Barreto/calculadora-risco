@@ -100,7 +100,7 @@
           <div class="sidebar-control">
             <div class="sidebar-control-head">
               <label for="feeInput">Taxa (por lado %)</label>
-              <span class="sidebar-control-hint" id="feeRoundtripHint">0.00% total</span>
+              <span class="sidebar-control-hint" id="feeRoundtripHint">0.00% ida+volta</span>
             </div>
             <div class="mini-input-wrap">
               <input type="number" id="feeInput" min="0" max="2" step="0.01" value="0" inputmode="decimal" />
@@ -263,7 +263,7 @@
           </div>
         </section>
 
-        <!-- 6 KPI Cards Grid (3x2 matching screenshot) -->
+        <!-- 6 KPI Cards Grid (compact 3x2) -->
         <section class="kpi-grid" aria-label="Resumo do cálculo">
           <!-- Card 1: Hero Position Size (or Max Stop in Position Mode) -->
           <article class="card kpi-card kpi-hero" id="heroCard">
@@ -290,11 +290,11 @@
             </div>
             <div class="kpi-foot">
               <span class="pill-badge" id="kpi1Badge">Stop em 0.50%</span>
-              <span class="kpi-meta" id="kpi1Meta">8 stops na tabela</span>
+              <span class="kpi-meta" id="kpi1Meta">9 stops na matriz</span>
             </div>
           </article>
 
-          <!-- Card 2: Risk % of Account (with progress bar like Taxa de poupança) -->
+          <!-- Card 2: Risk % of Account -->
           <article class="card kpi-card">
             <div class="kpi-head">
               <span class="kpi-label">
@@ -310,7 +310,7 @@
               <div class="progress-fill" id="riskProgressFill" style="width: 20%"></div>
             </div>
             <div class="kpi-foot kpi-foot-end">
-              <span class="kpi-meta" id="kpi2Meta">quanto da conta está em risco</span>
+              <span class="kpi-meta" id="kpi2Meta">risco de $20.00 sobre $1,000</span>
             </div>
           </article>
 
@@ -327,11 +327,11 @@
             <div class="kpi-value" id="kpi3Value">4.00x</div>
             <div class="kpi-foot">
               <span class="pill-badge" id="kpi3Badge">Conta $1,000</span>
-              <span class="kpi-meta" id="kpi3Meta">exposição sobre saldo</span>
+              <span class="kpi-meta" id="kpi3Meta">exposição sobre o saldo</span>
             </div>
           </article>
 
-          <!-- Card 4: Loss at Stop (like Saídas in coral red) -->
+          <!-- Card 4: Loss at Stop -->
           <article class="card kpi-card">
             <div class="kpi-head">
               <span class="kpi-label">
@@ -386,62 +386,58 @@
           </article>
         </section>
 
-        <!-- Middle Interactive Chart Panel (matching Entradas x Saídas) -->
-        <section class="card chart-card" aria-label="Gráfico de posição por distância de stop">
-          <div class="card-header-row">
-            <div>
-              <h2 class="section-title" id="chartTitle">Posição × Distância do Stop</h2>
-              <p class="section-sub" id="chartSub">Tamanho da entrada para manter o risco exato de $20.00 — clique em qualquer barra para selecionar o stop</p>
-            </div>
-            <div class="chart-legend" id="chartLegend">
-              <span class="legend-item"><span class="legend-dot dot-emerald"></span><span id="legendBar1">Posição ($)</span></span>
-              <span class="legend-item"><span class="legend-dot dot-coral"></span><span id="legendBar2">Perda ($)</span></span>
-              <span class="legend-item"><span class="legend-line"></span><span id="legendLine">Alavancagem (x)</span></span>
-            </div>
-          </div>
-          <div class="chart-wrap" id="chartWrap">
-            <svg id="stopChartSvg" class="chart-svg" viewBox="0 0 960 250" preserveAspectRatio="none" role="img" aria-label="Gráfico de barras e linha de posição por stop"></svg>
-            <div class="chart-tooltip hidden" id="chartTooltip" role="tooltip"></div>
-          </div>
-        </section>
-
-        <!-- Bottom Table & Heatmap Matrix (matching GASTOS POR CATEGORIA, MÊS A MÊS) -->
-        <section class="table-section" aria-label="Tabela rápida de stops e matriz de risco">
+        <!-- Primary Centerpiece: Risk × Stop Heatmap Matrix & Quick Table -->
+        <section class="table-section" aria-label="Matriz de risco por distância de stop">
           <div class="table-header-bar">
             <div class="table-tabs" role="tablist">
-              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="quick-table" id="tabQuickTable">
-                TABELA RÁPIDA POR DISTÂNCIA DE STOP
+              <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="heatmap" id="tabHeatmap">
+                MATRIZ DE RISCO × STOP
               </button>
-              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="heatmap" id="tabHeatmap">
-                MATRIZ DE RISCO × STOP (HEATMAP)
+              <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="quick-table" id="tabQuickTable">
+                TABELA DETALHADA POR STOP
               </button>
             </div>
 
             <div class="table-actions">
+              <!-- Matrix Row Scale Toggle (% da conta vs $ fixo) -->
+              <div class="matrix-scale-toggle" id="matrixScaleToggle" role="group" aria-label="Escala das linhas da matriz">
+                <button type="button" class="scale-btn active" data-matrix-scale="pct">% da conta</button>
+                <button type="button" class="scale-btn" data-matrix-scale="usd" id="matrixScaleUsdBtn">$ fixo</button>
+              </div>
+
               <form class="add-stop-form" id="addStopForm">
                 <input type="number" id="customStopInput" min="0.05" max="50" step="0.05" placeholder="+ Stop %" aria-label="Adicionar distância de stop em %" inputmode="decimal" />
-                <button type="submit" class="add-stop-btn" title="Adicionar stop à tabela">Adicionar</button>
+                <button type="submit" class="add-stop-btn" title="Adicionar stop à matriz">Adicionar</button>
               </form>
-              <span class="table-hint" id="tableHint">clique num valor para copiar</span>
             </div>
           </div>
 
-          <!-- Tab 1: Quick Stop Table -->
-          <div class="card table-card" id="panelQuickTable">
-            <div class="table-scroll">
-              <table class="data-table" id="quickStopTable">
-                <thead id="quickTableHead"></thead>
-                <tbody id="quickTableBody"></tbody>
-              </table>
+          <!-- Tab 1 (Default): Enlarged Risk × Stop Heatmap Matrix -->
+          <div class="card table-card matrix-card" id="panelHeatmap">
+            <div class="matrix-meta-bar">
+              <span class="matrix-meta-info">
+                <strong>Posição</strong> em destaque · <span>Alavancagem</span> abaixo · clique na célula para copiar ou na linha para selecionar o risco
+              </span>
+              <span class="matrix-legend">
+                <span class="ml-item"><span class="ml-dot ml-emerald"></span>Seleção atual</span>
+                <span class="ml-item"><span class="ml-dot ml-amber"></span>&gt;10x</span>
+                <span class="ml-item"><span class="ml-dot ml-coral"></span>&gt;20x</span>
+              </span>
             </div>
-          </div>
-
-          <!-- Tab 2: Heatmap Matrix -->
-          <div class="card table-card hidden" id="panelHeatmap">
             <div class="table-scroll">
               <table class="heatmap-table" id="heatmapTable">
                 <thead id="heatmapHead"></thead>
                 <tbody id="heatmapBody"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Tab 2: Detailed Quick Stop Table -->
+          <div class="card table-card hidden" id="panelQuickTable">
+            <div class="table-scroll">
+              <table class="data-table" id="quickStopTable">
+                <thead id="quickTableHead"></thead>
+                <tbody id="quickTableBody"></tbody>
               </table>
             </div>
           </div>

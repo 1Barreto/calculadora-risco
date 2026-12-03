@@ -13,18 +13,16 @@
 
   --border-subtle: rgba(255, 255, 255, 0.065);
   --border-default: rgba(255, 255, 255, 0.10);
-  --border-strong: rgba(255, 255, 255, 0.18);
+  --border-strong: rgba(255, 255, 255, 0.20);
 
   --text-primary: #f3f4f6;
   --text-secondary: #8c92a4;
   --text-muted: #5a6073;
 
   --emerald: #34d399;
-  --emerald-bar: #22a56e;
   --emerald-dim: rgba(52, 211, 153, 0.14);
 
   --coral: #f06a73;
-  --coral-bar: #c94a56;
   --coral-dim: rgba(240, 106, 115, 0.14);
 
   --amber: #f5b841;
@@ -37,8 +35,8 @@
   --radius-input: 10px;
   --radius-pill: 8px;
 
-  --sidebar-w: 244px;
-  --topbar-h: 54px;
+  --sidebar-w: 238px;
+  --topbar-h: 50px;
 
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
@@ -94,8 +92,8 @@ input, button {
 .preset-val,
 .data-table td,
 .heatmap-table td,
-input[type="number"],
-.chart-tooltip {
+.heatmap-table th,
+input[type="number"] {
   font-variant-numeric: tabular-nums;
 }
 
@@ -123,7 +121,7 @@ input[type="number"],
   border-right: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  padding: 16px 14px;
+  padding: 15px 13px;
   overflow-y: auto;
   overflow-x: hidden;
   transition: width 0.24s var(--ease-out), padding 0.24s var(--ease-out), transform 0.24s var(--ease-out);
@@ -158,7 +156,7 @@ input[type="number"],
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 22px;
+  margin-bottom: 18px;
 }
 
 .brand-left {
@@ -221,18 +219,18 @@ input[type="number"],
 }
 
 .greeting-block {
-  padding: 2px 4px 20px;
+  padding: 2px 4px 16px;
   border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 18px;
+  margin-bottom: 16px;
 }
 
 .greeting-title {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 700;
   line-height: 1.22;
   letter-spacing: -0.025em;
   color: var(--text-primary);
-  margin-bottom: 5px;
+  margin-bottom: 4px;
 }
 
 .greeting-date {
@@ -243,7 +241,7 @@ input[type="number"],
 .sidebar-nav {
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 18px;
   flex: 1;
 }
 
@@ -267,7 +265,7 @@ input[type="number"],
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 9px 10px;
+  padding: 8px 10px;
   border-radius: 10px;
   border: 1px solid transparent;
   background: transparent;
@@ -462,8 +460,8 @@ input[type="number"],
 }
 
 .sidebar-footer {
-  padding-top: 14px;
-  margin-top: 14px;
+  padding-top: 12px;
+  margin-top: 12px;
   border-top: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
@@ -483,13 +481,13 @@ input[type="number"],
 
 .topbar {
   height: var(--topbar-h);
-  padding: 0 24px;
+  padding: 0 22px;
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  background: rgba(9, 10, 14, 0.85);
+  background: rgba(9, 10, 14, 0.88);
   backdrop-filter: blur(8px);
   position: sticky;
   top: 0;
@@ -558,7 +556,7 @@ input[type="number"],
 }
 
 .stepper-value {
-  min-width: 56px;
+  min-width: 54px;
   text-align: center;
   font-size: 12.5px;
   font-weight: 600;
@@ -571,13 +569,13 @@ input[type="number"],
    ========================================================================== */
 
 .content {
-  padding: 20px 24px 36px;
-  max-width: 1440px;
+  padding: 16px 22px 28px;
+  max-width: 1480px;
   width: 100%;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 14px;
 }
 
 .card {
@@ -586,18 +584,19 @@ input[type="number"],
   border-radius: var(--radius-card);
 }
 
-/* Quick Entry Input Bar */
+/* Quick Entry Input Bar — aligned cleanly on one horizontal baseline */
 .input-bar {
-  padding: 16px 18px;
+  padding: 14px 16px;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 18px;
+  grid-template-columns: 1.15fr 1fr 0.9fr;
+  gap: 16px;
+  align-items: end;
 }
 
 .input-field-group {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
 }
 
@@ -605,32 +604,34 @@ input[type="number"],
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  flex-wrap: wrap;
+  gap: 6px;
+  min-height: 22px;
 }
 
 .field-header label {
   font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
+  white-space: nowrap;
 }
 
 .quick-chips {
   display: flex;
   align-items: center;
-  gap: 4px;
-  flex-wrap: wrap;
+  gap: 3px;
+  flex-wrap: nowrap;
 }
 
 .chip {
-  padding: 2px 7px;
+  padding: 2px 6px;
   border-radius: 6px;
   border: 1px solid var(--border-subtle);
   background: var(--bg-pill);
   color: var(--text-secondary);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 500;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.14s ease;
 }
 
@@ -658,7 +659,7 @@ input[type="number"],
   border: 1px solid var(--border-default);
   border-radius: var(--radius-input);
   padding: 0 12px;
-  height: 44px;
+  height: 42px;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
@@ -673,7 +674,7 @@ input[type="number"],
 }
 
 .input-box-pct {
-  width: 92px;
+  width: 86px;
   flex-shrink: 0;
 }
 
@@ -694,13 +695,12 @@ input[type="number"],
   background: transparent;
   border: none;
   outline: none;
-  font-size: 17px;
+  font-size: 16.5px;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 
-/* Remove number spinners for cleaner finance look */
 input[type="number"]::-webkit-outer-spin-button,
 input[type="number"]::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -711,22 +711,22 @@ input[type="number"] {
 }
 
 /* ==========================================================================
-   KPI Cards Grid (3x2)
+   KPI Cards Grid (Compact 3x2 so Matrix sits prominently above the fold)
    ========================================================================== */
 
 .kpi-grid {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 12px;
 }
 
 .kpi-card {
   position: relative;
-  padding: 18px 20px;
+  padding: 14px 18px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: 132px;
+  min-height: 108px;
   overflow: hidden;
   transition: border-color 0.18s ease, background 0.18s ease;
 }
@@ -735,7 +735,6 @@ input[type="number"] {
   border-color: var(--border-default);
 }
 
-/* Hero Card with subtle warm glow like "Saldo do ano" in screenshot */
 .kpi-hero {
   background:
     radial-gradient(ellipse 75% 65% at 10% 105%, rgba(234, 179, 8, 0.11), transparent 65%),
@@ -749,14 +748,14 @@ input[type="number"] {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 .kpi-label {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  font-size: 12.5px;
+  gap: 6px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--text-secondary);
 }
@@ -770,7 +769,7 @@ input[type="number"] {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 7px;
   border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.04);
@@ -788,7 +787,7 @@ input[type="number"] {
 }
 
 .status-tag {
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 600;
   padding: 2px 8px;
   border-radius: 99px;
@@ -814,7 +813,7 @@ input[type="number"] {
 }
 
 .kpi-value {
-  font-size: 29px;
+  font-size: 26px;
   font-weight: 700;
   letter-spacing: -0.025em;
   line-height: 1.1;
@@ -822,7 +821,7 @@ input[type="number"] {
 }
 
 .kpi-value-md {
-  font-size: 24px;
+  font-size: 22px;
 }
 
 .value-emerald { color: var(--emerald); }
@@ -830,8 +829,8 @@ input[type="number"] {
 .value-amber { color: var(--amber); }
 
 .kpi-sparkline {
-  width: 78px;
-  height: 28px;
+  width: 72px;
+  height: 24px;
   flex-shrink: 0;
 }
 
@@ -841,7 +840,7 @@ input[type="number"] {
   border-radius: 99px;
   background: rgba(255, 255, 255, 0.07);
   overflow: hidden;
-  margin: 12px 0 6px;
+  margin: 9px 0 4px;
 }
 
 .progress-fill {
@@ -856,157 +855,34 @@ input[type="number"] {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-top: 12px;
+  margin-top: 8px;
   flex-wrap: wrap;
 }
 
 .kpi-foot-end {
   justify-content: flex-end;
-  margin-top: 4px;
+  margin-top: 2px;
 }
 
 .pill-badge {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
+  padding: 2px 8px;
   border-radius: 7px;
   background: var(--bg-pill);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 500;
 }
 
 .kpi-meta {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--text-muted);
 }
 
 /* ==========================================================================
-   Chart Panel
-   ========================================================================== */
-
-.chart-card {
-  padding: 18px 20px 14px;
-}
-
-.card-header-row {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: 16px;
-  margin-bottom: 14px;
-  flex-wrap: wrap;
-}
-
-.section-title {
-  font-size: 15px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  color: var(--text-primary);
-  margin-bottom: 3px;
-}
-
-.section-sub {
-  font-size: 12px;
-  color: var(--text-muted);
-}
-
-.chart-legend {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  font-size: 12px;
-  color: var(--text-secondary);
-  flex-wrap: wrap;
-}
-
-.legend-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.legend-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-}
-
-.legend-line {
-  width: 12px;
-  height: 2.5px;
-  border-radius: 99px;
-  background: var(--amber);
-}
-
-.chart-wrap {
-  position: relative;
-  width: 100%;
-  height: 240px;
-}
-
-.chart-svg {
-  width: 100%;
-  height: 100%;
-  display: block;
-  overflow: visible;
-}
-
-.chart-bar-group {
-  cursor: pointer;
-}
-
-.chart-bar-group rect.bar-hit {
-  fill: transparent;
-}
-
-.chart-bar-group:hover rect.bar-hit {
-  fill: rgba(255, 255, 255, 0.03);
-}
-
-.chart-bar-group.selected rect.bar-hit {
-  fill: rgba(52, 211, 153, 0.06);
-}
-
-.chart-tooltip {
-  position: absolute;
-  pointer-events: none;
-  background: #171a24;
-  border: 1px solid var(--border-strong);
-  border-radius: 10px;
-  padding: 10px 12px;
-  font-size: 12px;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
-  z-index: 15;
-  min-width: 170px;
-  transform: translate(-50%, -108%);
-  transition: opacity 0.12s ease;
-}
-
-.tt-title {
-  font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 6px;
-  padding-bottom: 5px;
-  border-bottom: 1px solid var(--border-subtle);
-}
-
-.tt-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 14px;
-  margin-top: 3px;
-  color: var(--text-secondary);
-}
-
-.tt-row strong {
-  color: var(--text-primary);
-  font-weight: 600;
-}
-
-/* ==========================================================================
-   Bottom Table & Heatmap Section
+   Centerpiece Matrix & Detailed Table Section
    ========================================================================== */
 
 .table-section {
@@ -1021,7 +897,7 @@ input[type="number"] {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 0 2px;
+  padding: 2px 2px 0;
 }
 
 .table-tabs {
@@ -1038,7 +914,7 @@ input[type="number"] {
   font-size: 11.5px;
   font-weight: 600;
   letter-spacing: 0.04em;
-  padding: 6px 10px;
+  padding: 6px 12px;
   border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
@@ -1052,14 +928,47 @@ input[type="number"] {
 .tab-btn.active {
   color: var(--text-primary);
   background: var(--bg-card);
-  border-color: var(--border-subtle);
+  border-color: var(--border-default);
 }
 
 .table-actions {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   flex-wrap: wrap;
+}
+
+/* Scale Toggle (% da conta vs $ fixo) */
+.matrix-scale-toggle {
+  display: inline-flex;
+  align-items: center;
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.scale-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 500;
+  padding: 4px 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.scale-btn:hover {
+  color: var(--text-primary);
+}
+
+.scale-btn.active {
+  background: var(--bg-pill-hover);
+  color: var(--text-primary);
+  font-weight: 600;
 }
 
 .add-stop-form {
@@ -1070,11 +979,11 @@ input[type="number"] {
 
 .add-stop-form input {
   width: 90px;
-  height: 28px;
+  height: 30px;
   background: var(--bg-card);
   border: 1px solid var(--border-default);
-  border-radius: 7px;
-  padding: 0 8px;
+  border-radius: 8px;
+  padding: 0 9px;
   font-size: 12px;
   outline: none;
 }
@@ -1084,9 +993,9 @@ input[type="number"] {
 }
 
 .add-stop-btn {
-  height: 28px;
-  padding: 0 10px;
-  border-radius: 7px;
+  height: 30px;
+  padding: 0 11px;
+  border-radius: 8px;
   border: 1px solid var(--border-default);
   background: var(--bg-pill);
   color: var(--text-primary);
@@ -1101,21 +1010,283 @@ input[type="number"] {
   border-color: var(--border-strong);
 }
 
-.table-hint {
-  font-size: 11.5px;
-  color: var(--text-muted);
-}
-
 .table-card {
   overflow: hidden;
 }
+
+.matrix-card {
+  border-color: rgba(255, 255, 255, 0.085);
+}
+
+.matrix-meta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 11px 16px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: rgba(255, 255, 255, 0.015);
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+.matrix-meta-info strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.matrix-meta-info span {
+  color: var(--text-secondary);
+}
+
+.matrix-legend {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.ml-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ml-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+.ml-emerald { background: var(--emerald); }
+.ml-amber { background: var(--amber); }
+.ml-coral { background: var(--coral); }
 
 .table-scroll {
   width: 100%;
   overflow-x: auto;
 }
 
-/* Data Table */
+/* ==========================================================================
+   Enlarged Heatmap Matrix (Hero Visual)
+   ========================================================================== */
+
+.heatmap-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  min-width: 860px;
+}
+
+.heatmap-table th {
+  padding: 13px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  text-align: center;
+  border-bottom: 1px solid var(--border-subtle);
+  white-space: nowrap;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+
+.heatmap-table th:first-child {
+  text-align: left;
+  padding-left: 18px;
+  color: var(--text-muted);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+
+.heatmap-table th.col-clickable {
+  cursor: pointer;
+}
+
+.heatmap-table th.col-clickable:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.heatmap-table th.col-active {
+  color: var(--emerald);
+  background: rgba(52, 211, 153, 0.10);
+  box-shadow: inset 0 -2px 0 var(--emerald);
+}
+
+.heatmap-table th.hm-hover-col:not(.col-active) {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.heatmap-table td {
+  padding: 13px 10px;
+  text-align: center;
+  border-bottom: 1px solid rgba(9, 10, 14, 0.72);
+  border-right: 1px solid rgba(9, 10, 14, 0.55);
+  white-space: nowrap;
+  position: relative;
+  transition: filter 0.12s ease, box-shadow 0.14s ease, background 0.14s ease;
+}
+
+.heatmap-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+/* Left Risk Label Column — Dollars prominent + % pill */
+.heatmap-table td.hm-label-cell {
+  text-align: left;
+  padding: 12px 14px 12px 18px;
+  background: var(--bg-card);
+  border-right: 1px solid var(--border-subtle);
+  cursor: pointer;
+  min-width: 148px;
+}
+
+.heatmap-table td.hm-label-cell:hover {
+  background: var(--bg-card-hover);
+}
+
+.hm-row-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.hm-usd {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+
+.hm-pct-pill {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background: var(--bg-pill);
+  border: 1px solid var(--border-subtle);
+  padding: 1px 7px;
+  border-radius: 6px;
+}
+
+/* Two-line Matrix Data Cells: Position + Leverage */
+.hm-cell {
+  cursor: pointer;
+  user-select: none;
+}
+
+.hm-cell-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.hm-pos {
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  color: #f8fafc;
+  line-height: 1.15;
+}
+
+.hm-lev {
+  font-size: 11px;
+  font-weight: 600;
+  color: rgba(241, 245, 249, 0.56);
+  line-height: 1.1;
+}
+
+.hm-lev.lev-warn-txt {
+  color: var(--amber);
+}
+
+.hm-lev.lev-high-txt {
+  color: #ff8a92;
+}
+
+/* Spot 1x Column */
+.hm-spot-cell {
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 600;
+  border-left: 1px solid var(--border-subtle);
+  border-right: none;
+}
+
+/* Active Row, Active Column & Crosshair Highlight */
+.heatmap-table tbody tr.hm-row-current td.hm-label-cell {
+  background: rgba(52, 211, 153, 0.08);
+  box-shadow: inset 3px 0 0 var(--emerald);
+}
+
+.heatmap-table tbody tr.hm-row-current .hm-pct-pill {
+  background: rgba(52, 211, 153, 0.16);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: var(--emerald);
+}
+
+.heatmap-table tbody tr.hm-row-current td.hm-cell {
+  filter: brightness(1.14);
+}
+
+.heatmap-table td.hm-col-current {
+  box-shadow: inset 1px 0 0 rgba(52, 211, 153, 0.25), inset -1px 0 0 rgba(52, 211, 153, 0.25);
+  filter: brightness(1.12);
+}
+
+/* Exact Intersection Target (Active Risk × Active Stop) */
+.heatmap-table td.hm-target-cell {
+  box-shadow: inset 0 0 0 2px var(--emerald), 0 0 18px rgba(52, 211, 153, 0.22);
+  filter: brightness(1.28) !important;
+  z-index: 2;
+}
+
+.heatmap-table td.hm-target-cell .hm-pos {
+  color: #ffffff;
+}
+
+/* Hover Crosshair */
+.heatmap-table tbody tr.hm-hover-row td.hm-cell {
+  filter: brightness(1.14);
+}
+
+.heatmap-table tbody tr.hm-hover-row td.hm-label-cell {
+  background: rgba(255, 255, 255, 0.045);
+}
+
+.heatmap-table td.hm-hover-col {
+  filter: brightness(1.14);
+}
+
+.heatmap-table td.hm-cell:hover {
+  filter: brightness(1.32) !important;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55);
+  z-index: 3;
+}
+
+/* Copy Pulse Feedback */
+@keyframes cellCopiedFlash {
+  0% {
+    box-shadow: inset 0 0 0 2px var(--emerald), 0 0 0 0 rgba(52, 211, 153, 0.45);
+    background-color: rgba(52, 211, 153, 0.38);
+  }
+  100% {
+    box-shadow: inset 0 0 0 2px var(--emerald), 0 0 0 6px rgba(52, 211, 153, 0);
+  }
+}
+
+.heatmap-table td.hm-copied {
+  animation: cellCopiedFlash 0.55s var(--ease-out);
+}
+
+/* ==========================================================================
+   Detailed Data Table (Tab 2)
+   ========================================================================== */
+
 .data-table {
   width: 100%;
   border-collapse: collapse;
@@ -1156,8 +1327,8 @@ input[type="number"] {
 }
 
 .data-table td {
-  padding: 11px 16px;
-  font-size: 13px;
+  padding: 12px 16px;
+  font-size: 13.5px;
   color: var(--text-primary);
   white-space: nowrap;
 }
@@ -1173,6 +1344,7 @@ input[type="number"] {
   width: 7px;
   height: 7px;
   border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .pos-copy-btn {
@@ -1185,7 +1357,7 @@ input[type="number"] {
   background: rgba(52, 211, 153, 0.09);
   color: var(--emerald);
   font-weight: 600;
-  font-size: 13px;
+  font-size: 13.5px;
   cursor: pointer;
   transition: all 0.14s ease;
 }
@@ -1218,8 +1390,8 @@ input[type="number"] {
 }
 
 .remove-stop-btn {
-  width: 22px;
-  height: 22px;
+  width: 24px;
+  height: 24px;
   border-radius: 6px;
   border: none;
   background: transparent;
@@ -1235,82 +1407,6 @@ input[type="number"] {
   color: var(--coral);
 }
 
-/* Heatmap Matrix (faithful to screenshot bottom table) */
-.heatmap-table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  min-width: 820px;
-}
-
-.heatmap-table th {
-  padding: 11px 10px;
-  font-size: 11.5px;
-  font-weight: 500;
-  color: var(--text-muted);
-  text-align: center;
-  border-bottom: 1px solid var(--border-subtle);
-  white-space: nowrap;
-}
-
-.heatmap-table th:first-child {
-  text-align: left;
-  padding-left: 16px;
-}
-
-.heatmap-table th.col-active {
-  color: var(--amber);
-  font-weight: 600;
-}
-
-.heatmap-table td {
-  padding: 10px 8px;
-  text-align: center;
-  font-size: 12px;
-  font-weight: 500;
-  border-bottom: 1px solid rgba(9, 10, 14, 0.65);
-  border-right: 1px solid rgba(9, 10, 14, 0.45);
-  white-space: nowrap;
-}
-
-.heatmap-table td:first-child {
-  text-align: left;
-  padding-left: 16px;
-  padding-right: 14px;
-  background: var(--bg-card);
-  border-right: 1px solid var(--border-subtle);
-}
-
-.hm-row-label {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-weight: 500;
-  color: var(--text-primary);
-}
-
-.hm-row-sub {
-  font-size: 11px;
-  color: var(--text-muted);
-  margin-left: 4px;
-}
-
-.hm-cell {
-  cursor: pointer;
-  color: rgba(243, 244, 246, 0.92);
-  transition: filter 0.12s ease, transform 0.12s ease;
-}
-
-.hm-cell:hover {
-  filter: brightness(1.25);
-  outline: 1px solid rgba(255, 255, 255, 0.35);
-  outline-offset: -1px;
-}
-
-.hm-row-current td:first-child {
-  box-shadow: inset 3px 0 0 var(--emerald);
-}
-
 /* ==========================================================================
    Toast
    ========================================================================== */
@@ -1320,7 +1416,7 @@ input[type="number"] {
   bottom: 22px;
   right: 22px;
   background: #191d28;
-  border: 1px solid rgba(52, 211, 153, 0.4);
+  border: 1px solid rgba(52, 211, 153, 0.45);
   color: var(--text-primary);
   padding: 10px 16px;
   border-radius: 10px;
@@ -1347,7 +1443,7 @@ input[type="number"] {
   display: none;
 }
 
-@media (max-width: 1120px) {
+@media (max-width: 1180px) {
   .input-bar {
     grid-template-columns: 1fr 1fr;
   }
@@ -1368,7 +1464,7 @@ input[type="number"] {
     left: 0;
     top: 0;
     transform: translateX(-100%);
-    width: 264px;
+    width: 260px;
     box-shadow: 16px 0 40px rgba(0, 0, 0, 0.65);
   }
   .app-shell.mobile-open .sidebar {
@@ -1386,25 +1482,28 @@ input[type="number"] {
     display: none;
   }
   .content {
-    padding: 16px;
+    padding: 14px;
   }
   .topbar {
-    padding: 0 16px;
+    padding: 0 14px;
   }
 }
 
 @media (max-width: 640px) {
   .input-bar {
     grid-template-columns: 1fr;
-    gap: 14px;
+    gap: 12px;
+  }
+  .field-header {
+    flex-wrap: wrap;
+  }
+  .quick-chips {
+    flex-wrap: wrap;
   }
   .kpi-grid {
     grid-template-columns: 1fr;
   }
   .kpi-value {
-    font-size: 26px;
-  }
-  .chart-wrap {
-    height: 210px;
+    font-size: 24px;
   }
 }
