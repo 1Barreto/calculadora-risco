@@ -21,6 +21,12 @@ const DEFAULT_STATE = {
 };
 
 let state = loadState();
+let lastFixedStop = state.stops.find(s => Math.abs(s - state.stopPct) < 0.005) || state.stops[0] || 0.5;
+
+function isTempStop() {
+  if (state.mode !== 'risk' || !Number.isFinite(state.stopPct) || state.stopPct <= 0) return false;
+  return !state.stops.some(s => Math.abs(s - state.stopPct) < 0.005);
+}
 
 // DOM Cache
 const els = {
@@ -126,7 +132,12 @@ function loadState() {
 
 function saveState() {
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    // Never persist a temporary/broken stop to localStorage
+    const toSave = {
+      ...state,
+      stopPct: isTempStop() ? lastFixedStop : state.stopPct,
+    };
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
   } catch {
     // Ignore storage quota errors
   }
@@ -406,12 +417,30 @@ function renderHeatmap() {
     { dot: '#fb923c', rgb: '180, 83, 25' },
   ];
 
-  // Header (clickable, editable on double-click, removable on hover ×)
+  const hasTemp = isTempStop();
+  const displayCols = [
+    ...(hasTemp ? [{ stop: state.stopPct, temp: true }] : []),
+    ...state.stops.map(s => ({ stop: s, temp: false })),
+  ];
+
+  // Header (temp column first when active, then fixed clickable/editable/removable stops)
   els.heatmapHead.innerHTML = `
     <tr>
       <th>Risco (${currencySymbol()} / %)</th>
-      ${state.stops.map((s, cIdx) => {
+      ${displayCols.map((col, cIdx) => {
+        const s = col.stop;
         const isActiveCol = Math.abs(s - state.stopPct) < 0.001;
+        if (col.temp) {
+          return `
+            <th class="col-clickable col-temp" data-col="${cIdx}" data-temp-col="true" title="Stop temporário (não salvo na tabela) · Clique no × ou em outro stop para fechar">
+              <span class="th-stop-wrap">
+                <span class="th-stop-label">${formatStopLabel(s)}</span>
+                <span class="temp-tag">temp</span>
+              </span>
+              <button type="button" class="th-stop-remove" data-dismiss-temp="true" aria-label="Fechar stop temporário" title="Fechar stop temporário">×</button>
+            </th>
+          `;
+        }
         return `
           <th class="col-clickable ${isActiveCol ? 'col-active' : ''}" data-col="${cIdx}" data-select-stop="${s}" title="Clique: selecionar · Duplo clique: editar · ×: remover">
             <span class="th-stop-wrap">
@@ -434,7 +463,8 @@ function renderHeatmap() {
       : formatMoney(row.riskVal, 0);
     const pctDisplay = `${Number(row.pct.toFixed(row.pct < 1 ? 2 : 1))}%`;
 
-    const cells = state.stops.map((s, cIdx) => {
+    const cells = displayCols.map((col, cIdx) => {
+      const s = col.stop;
       const pos = calcPositionForStop(row.riskVal, s);
       const lev = pos / account;
       const isActiveCol = Math.abs(s - state.stopPct) < 0.001;
@@ -444,9 +474,13 @@ function renderHeatmap() {
       const alpha = Math.min(0.50, Math.max(0.16, 0.16 + (Math.min(lev, 25) / 25) * 0.34));
       const levClass = lev > 20 ? 'lev-high-txt' : lev > 10 ? 'lev-warn-txt' : '';
       const levText = lev >= 10 ? `${lev.toFixed(1)}x` : `${lev.toFixed(2)}x`;
+      const cellBg = col.temp
+        ? `rgba(56, 189, 248, ${(Math.min(0.32, Math.max(0.12, alpha * 0.55))).toFixed(2)})`
+        : `rgba(${pal.rgb}, ${alpha.toFixed(2)})`;
 
       const classes = [
         'hm-cell',
+        col.temp ? 'hm-cell-temp' : '',
         isActiveCol ? 'hm-col-current' : '',
         isTarget ? 'hm-target-cell' : '',
       ].filter(Boolean).join(' ');
@@ -455,7 +489,7 @@ function renderHeatmap() {
         <td class="${classes}"
             data-row="${rIdx}"
             data-col="${cIdx}"
-            style="background:rgba(${pal.rgb}, ${alpha.toFixed(2)})"
+            style="background:${cellBg}"
             data-hm-copy="${pos.toFixed(2)}"
             data-hm-stop="${s}"
             data-hm-risk="${row.riskVal.toFixed(2)}"
@@ -484,6 +518,16 @@ function renderHeatmap() {
     `;
   }).join('');
 
+  // Dismiss temporary stop column
+  els.heatmapHead.querySelectorAll('[data-dismiss-temp]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      state.stopPct = lastFixedStop;
+      saveState();
+      renderAll();
+    });
+  });
+
   // Bind column header clicks (select), double-clicks (inline edit), and × (remove)
   els.heatmapHead.querySelectorAll('[data-select-stop]').forEach(th => {
     const oldStop = Number(th.dataset.selectStop);
@@ -491,6 +535,7 @@ function renderHeatmap() {
     th.addEventListener('click', e => {
       if (e.target.closest('.th-stop-remove') || e.target.closest('.th-stop-edit-input')) return;
       state.stopPct = oldStop;
+      lastFixedStop = oldStop;
       saveState();
       renderAll();
     });
@@ -885,8 +930,51 @@ function bindEvents() {
     const val = parseFloat(els.stopPctInput.value);
     if (Number.isFinite(val) && val > 0) {
       state.stopPct = val;
+      if (!isTempStop()) {
+        lastFixedStop = val;
+      }
       saveState();
       renderAll(true);
+    }
+  });
+
+  // Enter in Distância do Stop -> copy position immediately; Escape -> dismiss temp stop
+  els.stopPctInput.addEventListener('keydown', e => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      const raw = els.sumValue.dataset.copyVal || els.sumValue.textContent;
+      const targetCell = els.heatmapBody.querySelector('.hm-target-cell');
+      if (targetCell) {
+        targetCell.classList.remove('hm-copied');
+        void targetCell.offsetWidth;
+        targetCell.classList.add('hm-copied');
+        setTimeout(() => targetCell.classList.remove('hm-copied'), 600);
+      }
+      copyText(raw, `Posição ${els.sumValue.textContent} (stop ${formatStopLabel(state.stopPct)}) copiada!`);
+    } else if (e.key === 'Escape') {
+      e.preventDefault();
+      if (isTempStop()) {
+        state.stopPct = lastFixedStop;
+        saveState();
+        renderAll();
+      }
+      els.stopPctInput.blur();
+    }
+  });
+
+  // Global shortcut: press "S" to jump straight into Distância do Stop
+  document.addEventListener('keydown', e => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const tag = (document.activeElement && document.activeElement.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+    if (e.key === 's' || e.key === 'S') {
+      e.preventDefault();
+      if (state.mode !== 'risk') {
+        state.mode = 'risk';
+        renderAll();
+      }
+      els.stopPctInput.focus();
+      els.stopPctInput.select();
     }
   });
 
