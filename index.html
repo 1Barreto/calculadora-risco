@@ -103,14 +103,14 @@
               <span class="sidebar-control-hint" id="feeRoundtripHint">0.00% ida+volta</span>
             </div>
             <div class="mini-input-wrap">
-              <input type="number" id="feeInput" min="0" max="2" step="0.01" value="0" inputmode="decimal" />
+              <input type="number" id="feeInput" min="0" max="2" step="any" value="0" inputmode="decimal" />
               <span class="mini-input-suffix">%</span>
             </div>
             <div class="micro-chips" id="feeChips">
               <button type="button" class="micro-chip active" data-fee="0">0%</button>
-              <button type="button" class="micro-chip" data-fee="0.02">0.02%</button>
-              <button type="button" class="micro-chip" data-fee="0.05">0.05%</button>
-              <button type="button" class="micro-chip" data-fee="0.1">0.10%</button>
+              <button type="button" class="micro-chip" data-fee="0.02" title="Bybit Maker (Limite)">0.02%</button>
+              <button type="button" class="micro-chip" data-fee="0.055" title="Bybit Taker (Mercado / Stop)">0.055%</button>
+              <button type="button" class="micro-chip" data-fee="0.1" title="Bybit Spot">0.10%</button>
             </div>
           </div>
 

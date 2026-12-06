@@ -280,7 +280,7 @@ function syncInputsFromState(skipActiveEl = false) {
     els.fixedPositionInput.value = Number(state.fixedPosition.toFixed(2));
   }
   if (!skipActiveEl || active !== els.feeInput) {
-    els.feeInput.value = Number((state.feePerSidePct || 0).toFixed(3));
+    els.feeInput.value = Number((state.feePerSidePct || 0).toFixed(4));
   }
 
   const sym = currencySymbol();
