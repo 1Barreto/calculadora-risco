@@ -6,6 +6,8 @@ const STORAGE_KEY = 'painel_risco_v2';
 const LEGACY_KEY = 'painel_risco_v1';
 
 const DEFAULT_STOPS = [0.2, 0.3, 0.5, 0.75, 1.0, 1.5, 2.0, 3.0, 5.0];
+const DEFAULT_RISK_PCTS = [0.5, 1.0, 1.5, 2.0, 3.0, 5.0];
+const DEFAULT_RISK_USDS = [5, 10, 20, 30, 50, 100];
 
 const DEFAULT_STATE = {
   mode: 'risk', // 'risk' (Risco Fixo $) | 'position' (Posição Fixa $)
@@ -16,6 +18,8 @@ const DEFAULT_STATE = {
   fixedPosition: 4000,
   feePerSidePct: 0, // % per side (round-trip = 2x)
   stops: [...DEFAULT_STOPS],
+  riskPcts: [...DEFAULT_RISK_PCTS],
+  riskUsds: [...DEFAULT_RISK_USDS],
   activeTab: 'heatmap', // 'heatmap' | 'quick-table'
   matrixScale: 'pct', // 'pct' (% da conta) | 'usd' ($ fixo)
 };
@@ -88,8 +92,11 @@ const els = {
   heatmapBody: document.getElementById('heatmapBody'),
   quickTableHead: document.getElementById('quickTableHead'),
   quickTableBody: document.getElementById('quickTableBody'),
+  addRiskForm: document.getElementById('addRiskForm'),
+  customRiskInput: document.getElementById('customRiskInput'),
   addStopForm: document.getElementById('addStopForm'),
   customStopInput: document.getElementById('customStopInput'),
+  riskPresetList: document.getElementById('riskPresetList'),
 
   toast: document.getElementById('toast'),
 };
@@ -109,6 +116,12 @@ function loadState() {
         stops: Array.isArray(parsed.stops) && parsed.stops.length > 0
           ? parsed.stops.map(Number).filter(n => n > 0 && n <= 100).sort((a, b) => a - b)
           : [...DEFAULT_STOPS],
+        riskPcts: Array.isArray(parsed.riskPcts) && parsed.riskPcts.length > 0
+          ? parsed.riskPcts.map(Number).filter(n => n > 0 && n <= 50).sort((a, b) => a - b)
+          : [...DEFAULT_RISK_PCTS],
+        riskUsds: Array.isArray(parsed.riskUsds) && parsed.riskUsds.length > 0
+          ? parsed.riskUsds.map(Number).filter(n => n > 0).sort((a, b) => a - b)
+          : [...DEFAULT_RISK_USDS],
       };
     }
     // Migrate user's numeric inputs from v1 while defaulting to the new Matrix view
@@ -282,6 +295,9 @@ function syncInputsFromState(skipActiveEl = false) {
   });
 
   els.matrixScaleUsdBtn.textContent = `${sym} fixo`;
+  if (els.customRiskInput) {
+    els.customRiskInput.placeholder = state.matrixScale === 'usd' ? `+ Risco ${sym}` : '+ Risco %';
+  }
 
   document.querySelectorAll('#accountChips .chip').forEach(btn => {
     const val = Number(btn.dataset.account);
@@ -306,10 +322,7 @@ function syncInputsFromState(skipActiveEl = false) {
     btn.classList.toggle('active', Math.abs(state.fixedPosition - target) < 0.5);
   });
 
-  document.querySelectorAll('#riskPresetList .preset-row').forEach(btn => {
-    const pct = Number(btn.dataset.riskPct);
-    btn.classList.toggle('active', Math.abs(riskPct - pct) < 0.05);
-  });
+  renderSidebarRiskPresets(riskPct);
 
   document.querySelectorAll('#feeChips .micro-chip').forEach(btn => {
     const fee = Number(btn.dataset.fee);
@@ -384,29 +397,70 @@ function renderSummaryBar() {
    Enlarged Risk × Stop Heatmap Matrix (Default Hero View)
    ========================================================================== */
 
+function getRiskPresetLabel(pct) {
+  if (pct <= 0.5) return 'Conservador';
+  if (pct <= 1.0) return 'Padrão';
+  if (pct <= 2.0) return 'Moderado';
+  return 'Agressivo';
+}
+
+function renderSidebarRiskPresets(currentRiskPct) {
+  if (!els.riskPresetList) return;
+  els.riskPresetList.innerHTML = state.riskPcts.map(pct => {
+    const dotCls = pct <= 1.0 ? 'dot-emerald' : pct <= 2.0 ? 'dot-amber' : 'dot-coral';
+    const isActive = Math.abs(currentRiskPct - pct) < 0.04;
+    const pctStr = `${Number(pct.toFixed(2))}%`;
+    return `
+      <button type="button" class="preset-row ${isActive ? 'active' : ''}" data-risk-pct="${pct}">
+        <span class="preset-dot ${dotCls}"></span>
+        <span class="preset-name">${getRiskPresetLabel(pct)}</span>
+        <span class="preset-val">${pctStr}</span>
+      </button>
+    `;
+  }).join('');
+
+  els.riskPresetList.querySelectorAll('.preset-row').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const pct = Number(btn.dataset.riskPct);
+      state.riskUsd = (state.account * pct) / 100;
+      els.appShell.classList.remove('mobile-open');
+      saveState();
+      renderAll();
+    });
+  });
+}
+
 function getMatrixRows(account) {
   const currentRiskUsd = Math.max(state.riskUsd, 0.01);
   const currentRiskPct = (currentRiskUsd / account) * 100;
 
   if (state.matrixScale === 'usd') {
-    const baseUsd = [5, 10, 20, 30, 50, 100];
-    const hasCurrent = baseUsd.some(u => Math.abs(u - currentRiskUsd) < 0.4);
-    const list = hasCurrent ? baseUsd : [...baseUsd, Number(currentRiskUsd.toFixed(2))].sort((a, b) => a - b);
-    return list.map(riskVal => ({
-      riskVal,
-      pct: (riskVal / account) * 100,
-      isCurrent: Math.abs(riskVal - currentRiskUsd) < 0.4,
+    const baseUsd = state.riskUsds;
+    const hasCurrent = baseUsd.some(u => Math.abs(u - currentRiskUsd) < 0.25);
+    const items = baseUsd.map(u => ({ val: u, isPreset: true }));
+    if (!hasCurrent) items.push({ val: Number(currentRiskUsd.toFixed(2)), isPreset: false });
+    items.sort((a, b) => a.val - b.val);
+    return items.map(item => ({
+      riskVal: item.val,
+      pct: (item.val / account) * 100,
+      presetVal: item.val,
+      isPreset: item.isPreset,
+      isCurrent: Math.abs(item.val - currentRiskUsd) < 0.25,
     }));
   }
 
   // Default: % of account
-  const basePcts = [0.5, 1.0, 1.5, 2.0, 3.0, 5.0];
-  const hasCurrent = basePcts.some(p => Math.abs(p - currentRiskPct) < 0.08);
-  const list = hasCurrent ? basePcts : [...basePcts, Number(currentRiskPct.toFixed(2))].sort((a, b) => a - b);
-  return list.map(pct => ({
-    riskVal: (account * pct) / 100,
-    pct,
-    isCurrent: Math.abs(pct - currentRiskPct) < 0.08,
+  const basePcts = state.riskPcts;
+  const hasCurrent = basePcts.some(p => Math.abs(p - currentRiskPct) < 0.04);
+  const items = basePcts.map(p => ({ val: p, isPreset: true }));
+  if (!hasCurrent) items.push({ val: Number(currentRiskPct.toFixed(2)), isPreset: false });
+  items.sort((a, b) => a.val - b.val);
+  return items.map(item => ({
+    riskVal: (account * item.val) / 100,
+    pct: item.val,
+    presetVal: item.val,
+    isPreset: item.isPreset,
+    isCurrent: Math.abs(item.val - currentRiskPct) < 0.04,
   }));
 }
 
@@ -512,12 +566,17 @@ function renderHeatmap() {
 
     return `
       <tr class="${row.isCurrent ? 'hm-row-current' : ''}" data-row="${rIdx}">
-        <td class="hm-label-cell" data-select-risk="${row.riskVal.toFixed(2)}" title="Clique para selecionar risco de ${usdDisplay} (${pctDisplay})">
+        <td class="hm-label-cell"
+            data-select-risk="${row.riskVal.toFixed(2)}"
+            data-preset-val="${row.presetVal}"
+            data-is-preset="${row.isPreset ? 'true' : 'false'}"
+            title="${row.isPreset ? 'Clique: selecionar · Duplo clique: editar · ×: remover' : 'Risco atual (não salvo nos presets)'}">
           <span class="hm-row-label">
             <span class="stop-dot" style="background:${pal.dot}"></span>
             <span class="hm-usd">${usdDisplay}</span>
             <span class="hm-pct-pill">${pctDisplay}</span>
           </span>
+          ${row.isPreset ? `<button type="button" class="row-risk-remove" data-hm-remove-risk="${row.presetVal}" aria-label="Remover risco ${pctDisplay}" title="Remover preset de risco">×</button>` : ''}
         </td>
         ${cells}
         <td class="hm-spot-cell">${formatPct(spotStop, 2)}</td>
@@ -623,12 +682,99 @@ function renderHeatmap() {
     });
   });
 
-  // Bind left label cell click to select risk
+  // Bind left label cell click (select), double-click (inline edit), and × (remove)
   els.heatmapBody.querySelectorAll('[data-select-risk]').forEach(td => {
-    td.addEventListener('click', () => {
+    td.addEventListener('click', e => {
+      if (e.target.closest('.row-risk-remove') || e.target.closest('.row-risk-edit-input')) return;
       state.riskUsd = Number(td.dataset.selectRisk);
       saveState();
       renderAll();
+    });
+
+    if (td.dataset.isPreset === 'true') {
+      td.addEventListener('dblclick', e => {
+        if (e.target.closest('.row-risk-remove')) return;
+        e.stopPropagation();
+        const label = td.querySelector('.hm-row-label');
+        if (!label || td.querySelector('input')) return;
+
+        const oldVal = Number(td.dataset.presetVal);
+        const isUsd = state.matrixScale === 'usd';
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'row-risk-edit-input';
+        input.min = '0.01';
+        if (!isUsd) input.max = '50';
+        input.step = 'any';
+        input.value = String(oldVal);
+
+        label.innerHTML = '';
+        label.appendChild(input);
+        input.focus();
+        input.select();
+
+        let done = false;
+        const commit = () => {
+          if (done) return;
+          done = true;
+          const val = parseFloat(input.value);
+          if (!Number.isFinite(val) || val <= 0 || (!isUsd && val > 50)) {
+            renderHeatmap();
+            return;
+          }
+          const rounded = Number(val.toFixed(2));
+          if (Math.abs(rounded - oldVal) < 0.005) {
+            renderHeatmap();
+            return;
+          }
+          if (isUsd) {
+            const next = state.riskUsds.filter(u => Math.abs(u - oldVal) > 0.005 && Math.abs(u - rounded) > 0.005);
+            next.push(rounded);
+            state.riskUsds = next.sort((a, b) => a - b);
+            state.riskUsd = rounded;
+          } else {
+            const next = state.riskPcts.filter(p => Math.abs(p - oldVal) > 0.005 && Math.abs(p - rounded) > 0.005);
+            next.push(rounded);
+            state.riskPcts = next.sort((a, b) => a - b);
+            state.riskUsd = (state.account * rounded) / 100;
+          }
+          saveState();
+          renderAll();
+          showToast(`Preset de risco atualizado para ${isUsd ? formatMoney(rounded, 0) : `${rounded}%`}.`);
+        };
+
+        input.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            commit();
+          } else if (ev.key === 'Escape') {
+            done = true;
+            renderHeatmap();
+          }
+        });
+        input.addEventListener('blur', commit);
+      });
+    }
+  });
+
+  els.heatmapBody.querySelectorAll('[data-hm-remove-risk]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const target = Number(btn.dataset.hmRemoveRisk);
+      const isUsd = state.matrixScale === 'usd';
+      const list = isUsd ? state.riskUsds : state.riskPcts;
+      if (list.length <= 1) {
+        showToast('Mantenha pelo menos 1 preset de risco.');
+        return;
+      }
+      if (isUsd) {
+        state.riskUsds = state.riskUsds.filter(u => Math.abs(u - target) > 0.005);
+      } else {
+        state.riskPcts = state.riskPcts.filter(p => Math.abs(p - target) > 0.005);
+      }
+      saveState();
+      renderAll();
+      showToast(`Preset ${isUsd ? formatMoney(target, 0) : `${target}%`} removido.`);
     });
   });
 
@@ -900,6 +1046,7 @@ function setTab(tab) {
   els.panelHeatmap.classList.toggle('hidden', !isHeatmap);
   els.panelQuickTable.classList.toggle('hidden', isHeatmap);
   els.matrixScaleToggle.classList.toggle('hidden', !isHeatmap);
+  if (els.addRiskForm) els.addRiskForm.classList.toggle('hidden', !isHeatmap);
   saveState();
 }
 
@@ -1138,6 +1285,41 @@ function bindEvents() {
   els.tabHeatmap.addEventListener('click', () => setTab('heatmap'));
   els.tabQuickTable.addEventListener('click', () => setTab('quick-table'));
 
+  // Add custom risk preset (% or $ depending on matrix scale)
+  if (els.addRiskForm) {
+    els.addRiskForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const val = parseFloat(els.customRiskInput.value);
+      const isUsd = state.matrixScale === 'usd';
+      if (!Number.isFinite(val) || val <= 0 || (!isUsd && val > 50)) {
+        showToast(isUsd ? 'Digite um risco em valor positivo.' : 'Digite um risco entre 0.05% e 50%.');
+        return;
+      }
+      const rounded = Number(val.toFixed(2));
+      if (isUsd) {
+        if (state.riskUsds.some(u => Math.abs(u - rounded) < 0.005)) {
+          showToast(`Risco ${formatMoney(rounded, 0)} já está na matriz.`);
+          return;
+        }
+        state.riskUsds.push(rounded);
+        state.riskUsds.sort((a, b) => a - b);
+        state.riskUsd = rounded;
+      } else {
+        if (state.riskPcts.some(p => Math.abs(p - rounded) < 0.005)) {
+          showToast(`Risco ${rounded}% já está na matriz.`);
+          return;
+        }
+        state.riskPcts.push(rounded);
+        state.riskPcts.sort((a, b) => a - b);
+        state.riskUsd = (state.account * rounded) / 100;
+      }
+      els.customRiskInput.value = '';
+      saveState();
+      renderAll();
+      showToast(`Preset de risco ${isUsd ? formatMoney(rounded, 0) : `${rounded}%`} adicionado!`);
+    });
+  }
+
   // Add custom stop
   els.addStopForm.addEventListener('submit', e => {
     e.preventDefault();
@@ -1162,7 +1344,12 @@ function bindEvents() {
 
   // Reset
   els.resetBtn.addEventListener('click', () => {
-    state = { ...DEFAULT_STATE, stops: [...DEFAULT_STOPS] };
+    state = {
+      ...DEFAULT_STATE,
+      stops: [...DEFAULT_STOPS],
+      riskPcts: [...DEFAULT_RISK_PCTS],
+      riskUsds: [...DEFAULT_RISK_USDS],
+    };
     saveState();
     setTab(state.activeTab);
     renderAll();

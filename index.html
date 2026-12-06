@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
+  <link rel="stylesheet" href="styles.css?v=9" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -316,9 +316,14 @@
                 <button type="button" class="scale-btn" data-matrix-scale="usd" id="matrixScaleUsdBtn">$ fixo</button>
               </div>
 
+              <form class="add-stop-form" id="addRiskForm">
+                <input type="number" id="customRiskInput" min="0.01" max="100000" step="any" placeholder="+ Risco %" aria-label="Adicionar preset de risco" inputmode="decimal" />
+                <button type="submit" class="add-stop-btn" title="Adicionar preset de risco">+ Risco</button>
+              </form>
+
               <form class="add-stop-form" id="addStopForm">
-                <input type="number" id="customStopInput" min="0.05" max="50" step="0.05" placeholder="+ Stop %" aria-label="Adicionar distância de stop em %" inputmode="decimal" />
-                <button type="submit" class="add-stop-btn" title="Adicionar stop à matriz">Adicionar</button>
+                <input type="number" id="customStopInput" min="0.05" max="50" step="any" placeholder="+ Stop %" aria-label="Adicionar distância de stop em %" inputmode="decimal" />
+                <button type="submit" class="add-stop-btn" title="Adicionar stop à matriz">+ Stop</button>
               </form>
             </div>
           </div>
@@ -590,7 +595,7 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=8"></script>
-  <script src="portfolio.js?v=8"></script>
+  <script src="app.js?v=9"></script>
+  <script src="portfolio.js?v=9"></script>
 </body>
 </html>
