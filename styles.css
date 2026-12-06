@@ -1049,20 +1049,53 @@ input[type="number"] {
   justify-content: space-between;
   gap: 12px;
   flex-wrap: wrap;
-  padding: 11px 16px;
+  padding: 12px 18px;
   border-bottom: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.015);
+  background: rgba(255, 255, 255, 0.018);
   font-size: 12px;
   color: var(--text-muted);
 }
 
-.matrix-meta-info strong {
-  color: var(--text-primary);
-  font-weight: 600;
+.selection-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
 }
 
-.matrix-meta-info span {
+.sum-label {
+  font-size: 12px;
   color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.sum-value {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--emerald);
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.sum-pill {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-primary);
+  background: var(--bg-pill);
+  border: 1px solid var(--border-subtle);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.sum-sep {
+  color: rgba(255, 255, 255, 0.16);
+}
+
+.sum-detail {
+  font-size: 12px;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
 }
 
 .matrix-legend {
@@ -1145,7 +1178,7 @@ input[type="number"] {
 }
 
 .heatmap-table td {
-  padding: 13px 10px;
+  padding: 16px 10px;
   text-align: center;
   border-bottom: 1px solid rgba(9, 10, 14, 0.72);
   border-right: 1px solid rgba(9, 10, 14, 0.55);
@@ -1210,7 +1243,7 @@ input[type="number"] {
 }
 
 .hm-pos {
-  font-size: 14.5px;
+  font-size: 15.5px;
   font-weight: 700;
   letter-spacing: -0.015em;
   color: #f8fafc;
@@ -1218,9 +1251,9 @@ input[type="number"] {
 }
 
 .hm-lev {
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 600;
-  color: rgba(241, 245, 249, 0.56);
+  color: rgba(241, 245, 249, 0.58);
   line-height: 1.1;
 }
 

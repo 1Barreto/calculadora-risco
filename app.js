@@ -56,37 +56,12 @@ const els = {
   feeRoundtripHint: document.getElementById('feeRoundtripHint'),
   resetBtn: document.getElementById('resetBtn'),
 
-  // KPIs
-  kpi1Label: document.getElementById('kpi1Label'),
-  kpi1Value: document.getElementById('kpi1Value'),
-  kpi1Badge: document.getElementById('kpi1Badge'),
-  kpi1Meta: document.getElementById('kpi1Meta'),
-  copyHeroBtn: document.getElementById('copyHeroBtn'),
-  heroSparkline: document.getElementById('heroSparkline'),
-
-  kpi2Value: document.getElementById('kpi2Value'),
-  kpi2Meta: document.getElementById('kpi2Meta'),
-  riskStatusTag: document.getElementById('riskStatusTag'),
-  riskProgressFill: document.getElementById('riskProgressFill'),
-
-  kpi3Label: document.getElementById('kpi3Label'),
-  kpi3Value: document.getElementById('kpi3Value'),
-  kpi3Badge: document.getElementById('kpi3Badge'),
-  kpi3Meta: document.getElementById('kpi3Meta'),
-
-  kpi4Label: document.getElementById('kpi4Label'),
-  kpi4Value: document.getElementById('kpi4Value'),
-  kpi4Badge: document.getElementById('kpi4Badge'),
-  kpi4Meta: document.getElementById('kpi4Meta'),
-
-  kpi5Label: document.getElementById('kpi5Label'),
-  kpi5Value: document.getElementById('kpi5Value'),
-  kpi5Badge: document.getElementById('kpi5Badge'),
-  kpi5Meta: document.getElementById('kpi5Meta'),
-
-  kpi6Value: document.getElementById('kpi6Value'),
-  kpi6Badge: document.getElementById('kpi6Badge'),
-  kpi6Meta: document.getElementById('kpi6Meta'),
+  // Inline Summary Bar
+  sumLabel: document.getElementById('sumLabel'),
+  sumValue: document.getElementById('sumValue'),
+  sumLev: document.getElementById('sumLev'),
+  sumDetail: document.getElementById('sumDetail'),
+  copySummaryBtn: document.getElementById('copySummaryBtn'),
 
   // Tables & Matrix
   tabHeatmap: document.getElementById('tabHeatmap'),
@@ -351,10 +326,10 @@ function renderModeUI() {
 }
 
 /* ==========================================================================
-   KPIs
+   Inline Summary Bar (replaces 6 KPI cards for a cleaner, faster layout)
    ========================================================================== */
 
-function renderKPIs() {
+function renderSummaryBar() {
   const account = Math.max(state.account, 0.01);
   const riskUsd = Math.max(state.riskUsd, 0);
   const riskPct = (riskUsd / account) * 100;
@@ -362,109 +337,29 @@ function renderKPIs() {
 
   els.topbarRiskBadge.textContent = `${riskPct.toFixed(1)}%`;
 
-  // Card 2: Risk %
-  const health = getRiskHealth(riskPct);
-  els.kpi2Value.textContent = formatPct(riskPct, 1);
-  els.kpi2Value.className = `kpi-value ${health.cls === 'danger' ? 'value-coral' : health.cls === 'warn' ? 'value-amber' : 'value-emerald'}`;
-  els.riskStatusTag.textContent = health.label;
-  els.riskStatusTag.className = `status-tag ${health.cls}`;
-  els.riskProgressFill.style.width = `${Math.min(100, (riskPct / 10) * 100)}%`;
-  els.riskProgressFill.style.background = health.color;
-  els.kpi2Meta.textContent = `risco de ${formatMoney(riskUsd)} sobre ${formatMoney(account, 0)}`;
-
   if (state.mode === 'risk') {
     const stopPct = Math.max(state.stopPct, 0.01);
     const pos = calcPositionForStop(riskUsd, stopPct);
     const lev = pos / account;
     const feeCost = pos * (roundTripFee / 100);
-    const spotStop = calcMaxStopForPosition(riskUsd, account);
+    const feeNote = roundTripFee > 0 ? ` (taxa ${formatMoney(feeCost, 2)})` : '';
 
-    els.kpi1Label.textContent = 'Tamanho da posição';
-    els.kpi1Value.textContent = formatMoney(pos, 2);
-    els.kpi1Value.dataset.copyVal = pos.toFixed(2);
-    els.kpi1Badge.textContent = `Stop em ${formatPct(stopPct, 2)}`;
-    els.kpi1Meta.textContent = `${state.stops.length} stops na matriz`;
-
-    els.kpi3Label.textContent = 'Alavancagem necessária';
-    els.kpi3Value.textContent = `${lev.toFixed(2)}x`;
-    els.kpi3Value.className = `kpi-value ${lev > 20 ? 'value-coral' : lev > 10 ? 'value-amber' : ''}`;
-    els.kpi3Badge.textContent = `Conta ${formatMoney(account, 0)}`;
-    els.kpi3Meta.textContent = lev <= 1 ? 'sem alavancagem (spot)' : 'exposição sobre o saldo';
-
-    els.kpi4Label.textContent = 'Perda no stop';
-    els.kpi4Value.textContent = formatMoney(-riskUsd, 2);
-    els.kpi4Badge.textContent = roundTripFee > 0 ? `inclui ${formatMoney(feeCost)} taxa` : 'sem taxas';
-    els.kpi4Meta.textContent = `saldo pós-stop: ${formatMoney(Math.max(0, account - riskUsd), 2)}`;
-
-    els.kpi5Label.textContent = 'Stop para 1x (Spot)';
-    els.kpi5Value.textContent = formatPct(spotStop, 2);
-    els.kpi5Badge.textContent = `Posição ${formatMoney(account, 0)}`;
-    els.kpi5Meta.textContent = 'sem alavancagem';
-
-    const rr2 = riskUsd * 2;
-    const rr3 = riskUsd * 3;
-    els.kpi6Value.textContent = `+${formatMoney(rr2, 2)}`;
-    els.kpi6Badge.textContent = `1:2 (+${formatPct(stopPct * 2, 2)})`;
-    els.kpi6Meta.textContent = `1:3 = +${formatMoney(rr3, 2)}`;
-
-    renderHeroSparkline(state.stops.map(s => calcPositionForStop(riskUsd, s)));
+    els.sumLabel.textContent = 'Posição';
+    els.sumValue.textContent = formatMoney(pos, 2);
+    els.sumValue.dataset.copyVal = pos.toFixed(2);
+    els.sumLev.textContent = `${lev.toFixed(2)}x`;
+    els.sumDetail.textContent = `Stop ${formatPct(stopPct, 2)} · Perda ${formatMoney(-riskUsd, 2)}${feeNote}`;
   } else {
     const pos = Math.max(state.fixedPosition, 1);
     const maxStop = calcMaxStopForPosition(riskUsd, pos);
     const lev = pos / account;
-    const lossAt1Pct = calcLossForPosition(pos, 1.0);
-    const lossAt05Pct = calcLossForPosition(pos, 0.5);
 
-    els.kpi1Label.textContent = 'Stop máximo permitido';
-    els.kpi1Value.textContent = formatPct(maxStop, 2);
-    els.kpi1Value.dataset.copyVal = maxStop.toFixed(2);
-    els.kpi1Badge.textContent = `Posição ${formatMoney(pos, 0)}`;
-    els.kpi1Meta.textContent = `para perder no máx. ${formatMoney(riskUsd)}`;
-
-    els.kpi3Label.textContent = 'Alavancagem da posição';
-    els.kpi3Value.textContent = `${lev.toFixed(2)}x`;
-    els.kpi3Value.className = `kpi-value ${lev > 20 ? 'value-coral' : lev > 10 ? 'value-amber' : ''}`;
-    els.kpi3Badge.textContent = `Conta ${formatMoney(account, 0)}`;
-    els.kpi3Meta.textContent = lev <= 1 ? 'operação à vista (1x)' : 'alavancagem efetiva';
-
-    els.kpi4Label.textContent = 'Perda se stop 0.5%';
-    els.kpi4Value.textContent = formatMoney(-lossAt05Pct, 2);
-    els.kpi4Badge.textContent = `${((lossAt05Pct / account) * 100).toFixed(2)}% da conta`;
-    els.kpi4Meta.textContent = `se stop 1.0% = ${formatMoney(-lossAt1Pct, 2)}`;
-
-    els.kpi5Label.textContent = 'Perda se stop 1.0%';
-    els.kpi5Value.textContent = formatMoney(-lossAt1Pct, 2);
-    els.kpi5Badge.textContent = `${((lossAt1Pct / account) * 100).toFixed(2)}% da conta`;
-    els.kpi5Meta.textContent = 'veja detalhes na aba ao lado';
-
-    els.kpi6Value.textContent = `+${formatMoney(riskUsd * 2, 2)}`;
-    els.kpi6Badge.textContent = `1:2 (+${formatPct(maxStop * 2, 2)})`;
-    els.kpi6Meta.textContent = `1:3 = +${formatMoney(riskUsd * 3, 2)}`;
-
-    renderHeroSparkline(state.stops.map(s => calcLossForPosition(pos, s)));
+    els.sumLabel.textContent = 'Stop máx.';
+    els.sumValue.textContent = formatPct(maxStop, 2);
+    els.sumValue.dataset.copyVal = maxStop.toFixed(2);
+    els.sumLev.textContent = `${lev.toFixed(2)}x`;
+    els.sumDetail.textContent = `Posição ${formatMoney(pos, 0)} · Risco ${formatMoney(-riskUsd, 2)}`;
   }
-}
-
-function renderHeroSparkline(values) {
-  if (!values.length) return;
-  const w = 72;
-  const h = 24;
-  const pad = 2.5;
-  const min = Math.min(...values);
-  const max = Math.max(...values);
-  const span = max - min || 1;
-
-  const pts = values.map((v, i) => {
-    const x = pad + (i / Math.max(values.length - 1, 1)) * (w - pad * 2);
-    const y = h - pad - ((v - min) / span) * (h - pad * 2);
-    return `${x.toFixed(1)},${y.toFixed(1)}`;
-  });
-
-  els.heroSparkline.innerHTML = `
-    <svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" fill="none">
-      <polyline points="${pts.join(' ')}" stroke="#34d399" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
-    </svg>
-  `;
 }
 
 /* ==========================================================================
@@ -826,7 +721,7 @@ async function copyText(text, message) {
 function renderAll(skipActiveInput = false) {
   renderModeUI();
   syncInputsFromState(skipActiveInput);
-  renderKPIs();
+  renderSummaryBar();
   renderHeatmap();
   renderQuickTable();
 }
@@ -1010,12 +905,12 @@ function bindEvents() {
     renderAll();
   });
 
-  // Hero copy button
-  els.copyHeroBtn.addEventListener('click', () => {
-    const raw = els.kpi1Value.dataset.copyVal || els.kpi1Value.textContent;
+  // Inline summary copy button
+  els.copySummaryBtn.addEventListener('click', () => {
+    const raw = els.sumValue.dataset.copyVal || els.sumValue.textContent;
     const label = state.mode === 'risk'
-      ? `Posição ${els.kpi1Value.textContent} copiada!`
-      : `Stop máximo ${els.kpi1Value.textContent} copiado!`;
+      ? `Posição ${els.sumValue.textContent} copiada!`
+      : `Stop máximo ${els.sumValue.textContent} copiado!`;
     copyText(raw, label);
   });
 
