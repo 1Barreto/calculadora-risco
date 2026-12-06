@@ -413,9 +413,12 @@
               <span class="setup-pill">${escapeHtml(t.setup)}</span>
             </div>
             <div class="tc-meta-right">
-              <span>Stop ${app.formatStopLabel(t.stopPct)}</span>
-              <span>·</span>
-              <span>Risco ${app.formatMoney(t.riskUsd, 2)}</span>
+              <button type="button" class="tc-edit-chip" data-edit-field="stopPct" data-edit-trade="${t.id}" title="Clique para editar a distância do Stop">
+                Stop ${app.formatStopLabel(t.stopPct)}
+              </button>
+              <button type="button" class="tc-edit-chip" data-edit-field="riskUsd" data-edit-trade="${t.id}" title="Clique para ajustar o Risco real executado (ex: entrada escalonada)">
+                Risco ${app.formatMoney(t.riskUsd, 2)}
+              </button>
               <button type="button" class="remove-stop-btn" data-delete-trade="${t.id}" title="Excluir trade">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                   <line x1="18" y1="6" x2="6" y2="18" />
@@ -573,6 +576,69 @@
         if (!trade) return;
         const s = getTradeStats(trade);
         closeTradeWithExit(id, s.remainingPct, -1, 'stop');
+      });
+    });
+
+    // Inline edit Stop % or Risk $ on active trade card
+    els.activeTradesList.querySelectorAll('[data-edit-field]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const tradeId = btn.dataset.editTrade;
+        const field = btn.dataset.editField;
+        const trade = pf.trades.find(t => t.id === tradeId);
+        if (!trade) return;
+
+        const input = document.createElement('input');
+        input.type = 'number';
+        input.className = 'tc-inline-input';
+        input.min = '0.01';
+        if (field === 'stopPct') input.max = '100';
+        input.step = 'any';
+        input.value = String(trade[field]);
+        input.setAttribute('aria-label', field === 'stopPct' ? 'Editar stop %' : 'Editar risco');
+
+        btn.replaceWith(input);
+        input.focus();
+        input.select();
+
+        let done = false;
+        const commit = () => {
+          if (done) return;
+          done = true;
+          const val = parseFloat(input.value);
+          if (!Number.isFinite(val) || val <= 0 || (field === 'stopPct' && val > 100)) {
+            renderPortfolio();
+            return;
+          }
+          const rounded = Number(val.toFixed(2));
+          if (Math.abs(rounded - trade[field]) < 0.001) {
+            renderPortfolio();
+            return;
+          }
+          trade[field] = rounded;
+          if (field === 'riskUsd' && Array.isArray(trade.tps) && trade.tps.length > 0) {
+            trade.tps.forEach(tp => {
+              tp.pnlUsd = Number((trade.riskUsd * tp.rMultiple * (tp.pctClosed / 100)).toFixed(2));
+            });
+          }
+          savePortfolio();
+          renderPortfolio();
+          app.showToast(
+            field === 'stopPct'
+              ? `Stop atualizado para ${app.formatStopLabel(rounded)}.`
+              : `Risco atualizado para ${app.formatMoney(rounded, 2)}.`
+          );
+        };
+
+        input.addEventListener('keydown', ev => {
+          if (ev.key === 'Enter') {
+            ev.preventDefault();
+            commit();
+          } else if (ev.key === 'Escape') {
+            done = true;
+            renderPortfolio();
+          }
+        });
+        input.addEventListener('blur', commit);
       });
     });
 
