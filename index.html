@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=6" />
+  <link rel="stylesheet" href="styles.css?v=7" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -48,6 +48,32 @@
 
       <nav class="sidebar-nav">
         <div class="nav-group">
+          <span class="nav-group-label">Páginas</span>
+          <button class="nav-item active" data-page="calculator" id="navPageCalc">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="2" width="16" height="20" rx="2" />
+              <line x1="8" y1="6" x2="16" y2="6" />
+              <line x1="8" y1="11" x2="8.01" y2="11" />
+              <line x1="12" y1="11" x2="12.01" y2="11" />
+              <line x1="16" y1="11" x2="16.01" y2="11" />
+              <line x1="8" y1="16" x2="8.01" y2="16" />
+              <line x1="12" y1="16" x2="16" y2="16" />
+            </svg>
+            <span>Calculadora</span>
+            <span class="nav-active-pill" aria-hidden="true"></span>
+          </button>
+          <button class="nav-item" data-page="portfolio" id="navPagePortfolio">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
+              <polyline points="16 7 22 7 22 13" />
+            </svg>
+            <span>Carteira &amp; Trades</span>
+            <span class="nav-count-badge hidden" id="activeTradesBadge">0</span>
+            <span class="nav-active-pill" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="nav-group" id="calcSidebarGroup">
           <span class="nav-group-label">Modo de cálculo</span>
           <button class="nav-item active" data-mode="risk" id="navModeRisk">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
@@ -191,6 +217,8 @@
 
       <!-- Workspace Content -->
       <main class="content">
+        <!-- ==================== PAGE 1: CALCULATOR ==================== -->
+        <div id="viewCalculator" class="page-view">
         <!-- Quick Entry Inputs Bar -->
         <section class="input-bar card" aria-label="Entradas da calculadora">
           <div class="input-field-group">
@@ -311,6 +339,13 @@
                   </svg>
                   <span>Copiar</span>
                 </button>
+                <button type="button" class="copy-pill log-trade-pill" id="quickLogTradeBtn" title="Registrar trade com este risco e stop">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="12" y1="5" x2="12" y2="19" />
+                    <line x1="5" y1="12" x2="19" y2="12" />
+                  </svg>
+                  <span>Registrar trade</span>
+                </button>
               </div>
               <span class="matrix-legend">
                 <span class="ml-item"><span class="ml-dot ml-emerald"></span>Seleção atual</span>
@@ -336,6 +371,218 @@
             </div>
           </div>
         </section>
+        </div>
+
+        <!-- ==================== PAGE 2: PORTFOLIO & TRADES ==================== -->
+        <div id="viewPortfolio" class="page-view hidden">
+          <!-- Top Action Bar + 4 Compact Metrics -->
+          <section class="portfolio-top-bar">
+            <div class="portfolio-stats-strip card">
+              <div class="pstat">
+                <span class="pstat-label">Saldo atual</span>
+                <div class="pstat-val-row">
+                  <strong class="pstat-val" id="pfCurrentBalance">$1,000.00</strong>
+                  <span class="pstat-delta" id="pfBalanceDelta">0.0%</span>
+                </div>
+              </div>
+              <div class="pstat-div"></div>
+              <div class="pstat">
+                <span class="pstat-label">PnL acumulado</span>
+                <div class="pstat-val-row">
+                  <strong class="pstat-val" id="pfTotalPnl">$0.00</strong>
+                  <span class="pstat-sub" id="pfTotalR">0.00R</span>
+                </div>
+              </div>
+              <div class="pstat-div"></div>
+              <div class="pstat">
+                <span class="pstat-label">Win rate</span>
+                <div class="pstat-val-row">
+                  <strong class="pstat-val" id="pfWinRate">—</strong>
+                  <span class="pstat-sub" id="pfWinLoss">0W / 0L</span>
+                </div>
+              </div>
+              <div class="pstat-div"></div>
+              <div class="pstat">
+                <span class="pstat-label">Em aberto</span>
+                <div class="pstat-val-row">
+                  <strong class="pstat-val" id="pfActiveCount">0</strong>
+                  <span class="pstat-sub" id="pfActiveRisk">risco $0.00</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="portfolio-actions-row">
+              <button type="button" class="btn-primary" id="toggleNewTradeBtn">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span>Novo trade</span>
+              </button>
+              <button type="button" class="btn-ghost" id="toggleBalancePanelBtn">Saldo / Depósito</button>
+              <button type="button" class="btn-ghost" id="exportBackupBtn" title="Exportar backup JSON">Exportar</button>
+              <button type="button" class="btn-ghost" id="importBackupBtn" title="Importar backup JSON">Importar</button>
+              <input type="file" id="importBackupFile" accept=".json,application/json" class="hidden" />
+            </div>
+          </section>
+
+          <!-- Collapsible New Trade Form -->
+          <section class="card form-drawer hidden" id="newTradePanel" aria-label="Registrar novo trade">
+            <div class="drawer-head">
+              <h3>Novo Trade Ativo</h3>
+              <button type="button" class="icon-btn" id="closeNewTradeBtn" aria-label="Fechar">×</button>
+            </div>
+            <form id="newTradeForm" class="trade-form-grid">
+              <div class="tf-field">
+                <div class="tf-label-row">
+                  <label for="tfSymbol">Ativo</label>
+                  <div class="quick-chips" id="symbolChips">
+                    <button type="button" class="chip active" data-symbol="BTCUSDT">BTC</button>
+                    <button type="button" class="chip" data-symbol="ETHUSDT">ETH</button>
+                    <button type="button" class="chip" data-symbol="SOLUSDT">SOL</button>
+                  </div>
+                </div>
+                <div class="input-box input-box-sm">
+                  <input type="text" id="tfSymbol" value="BTCUSDT" placeholder="BTCUSDT" required />
+                </div>
+              </div>
+
+              <div class="tf-field">
+                <label>Direção</label>
+                <div class="side-toggle" role="group" aria-label="Direção do trade">
+                  <button type="button" class="side-btn active-long" data-side="long" id="tfSideLong">Long</button>
+                  <button type="button" class="side-btn" data-side="short" id="tfSideShort">Short</button>
+                </div>
+              </div>
+
+              <div class="tf-field">
+                <label for="tfSetup">Setup</label>
+                <div class="input-box input-box-sm">
+                  <input type="text" id="tfSetup" list="setupSuggestions" placeholder="Ex: Pullback, FVG, Rompimento" required />
+                  <datalist id="setupSuggestions"></datalist>
+                </div>
+              </div>
+
+              <div class="tf-field">
+                <label for="tfStopPct">Distância do Stop (%)</label>
+                <div class="input-box input-box-sm">
+                  <input type="number" id="tfStopPct" min="0.01" max="100" step="any" placeholder="0.50" required inputmode="decimal" />
+                  <span class="input-suffix">%</span>
+                </div>
+              </div>
+
+              <div class="tf-field">
+                <label for="tfRiskUsd">Risco (<span data-currency-symbol>$</span>)</label>
+                <div class="input-box input-box-sm">
+                  <span class="input-prefix" data-currency-symbol>$</span>
+                  <input type="number" id="tfRiskUsd" min="0.01" step="any" placeholder="20" required inputmode="decimal" />
+                </div>
+              </div>
+
+              <div class="tf-field tf-field-note">
+                <label for="tfNote">Observação (opcional)</label>
+                <div class="input-box input-box-sm">
+                  <input type="text" id="tfNote" placeholder="Ex: confirmação 15m, liquidez tomada..." />
+                </div>
+              </div>
+
+              <div class="tf-submit-row">
+                <span class="tf-preview" id="tfPositionPreview">Posição est.: $4,000.00</span>
+                <button type="submit" class="btn-primary">Abrir Trade</button>
+              </div>
+            </form>
+          </section>
+
+          <!-- Collapsible Balance / Deposit / Withdraw Panel -->
+          <section class="card form-drawer hidden" id="balancePanel" aria-label="Ajustar saldo inicial ou movimentação">
+            <div class="drawer-head">
+              <h3>Saldo Inicial &amp; Movimentações</h3>
+              <button type="button" class="icon-btn" id="closeBalancePanelBtn" aria-label="Fechar">×</button>
+            </div>
+            <div class="balance-panel-grid">
+              <form id="initialBalanceForm" class="bp-box">
+                <label for="bpInitialInput">Saldo inicial da carteira</label>
+                <div class="bp-row">
+                  <div class="input-box input-box-sm">
+                    <span class="input-prefix" data-currency-symbol>$</span>
+                    <input type="number" id="bpInitialInput" min="0.01" step="any" inputmode="decimal" />
+                  </div>
+                  <button type="submit" class="btn-ghost">Salvar</button>
+                </div>
+              </form>
+
+              <form id="cashflowForm" class="bp-box">
+                <label for="bpFlowAmount">Registrar depósito ou saque</label>
+                <div class="bp-row">
+                  <div class="segmented-mini bp-type-toggle">
+                    <button type="button" class="seg-btn active" data-flow-type="deposit" id="flowTypeDeposit">Depósito</button>
+                    <button type="button" class="seg-btn" data-flow-type="withdraw" id="flowTypeWithdraw">Saque</button>
+                  </div>
+                  <div class="input-box input-box-sm">
+                    <span class="input-prefix" data-currency-symbol>$</span>
+                    <input type="number" id="bpFlowAmount" min="0.01" step="any" placeholder="100" inputmode="decimal" />
+                  </div>
+                  <button type="submit" class="btn-primary">Registrar</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <!-- Equity Curve Chart -->
+          <section class="card equity-card" aria-label="Curva de evolução da carteira">
+            <div class="equity-head">
+              <div>
+                <h2 class="section-title">Evolução da Carteira</h2>
+                <p class="section-sub" id="equitySub">Curva de saldo trade a trade (atualiza automaticamente sua conta na calculadora)</p>
+              </div>
+              <span class="equity-meta" id="equityMeta">Saldo inicial: $1,000.00</span>
+            </div>
+            <div class="equity-wrap" id="equityWrap">
+              <svg id="equitySvg" class="equity-svg" viewBox="0 0 960 190" preserveAspectRatio="none" role="img" aria-label="Gráfico de evolução da carteira"></svg>
+              <div class="equity-tooltip hidden" id="equityTooltip" role="tooltip"></div>
+            </div>
+          </section>
+
+          <!-- Active Trades Section -->
+          <section class="portfolio-section" aria-label="Trades ativos">
+            <div class="section-bar">
+              <h2 class="section-kicker">TRADES ATIVOS</h2>
+              <span class="section-hint">Registre parciais em múltiplo de risco (R) ou encerre no botão rápido</span>
+            </div>
+            <div class="active-trades-list" id="activeTradesList"></div>
+          </section>
+
+          <!-- Closed Trades History -->
+          <section class="portfolio-section" aria-label="Histórico de trades encerrados">
+            <div class="section-bar">
+              <div class="history-title-row">
+                <h2 class="section-kicker">HISTÓRICO DE TRADES</h2>
+                <div class="setup-filter-pills" id="setupFilterPills"></div>
+              </div>
+              <span class="setup-stats-pill hidden" id="setupStatsPill"></span>
+            </div>
+            <div class="card table-card">
+              <div class="table-scroll">
+                <table class="data-table" id="historyTable">
+                  <thead>
+                    <tr>
+                      <th>Data</th>
+                      <th>Ativo</th>
+                      <th>Setup</th>
+                      <th class="num">Stop</th>
+                      <th class="num">Risco</th>
+                      <th>Take Profits / Saída</th>
+                      <th class="num">Resultado (R)</th>
+                      <th class="num">Resultado</th>
+                      <th class="num"></th>
+                    </tr>
+                  </thead>
+                  <tbody id="historyTableBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
       </main>
     </div>
   </div>
@@ -343,6 +590,7 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=6"></script>
+  <script src="app.js?v=7"></script>
+  <script src="portfolio.js?v=7"></script>
 </body>
 </html>

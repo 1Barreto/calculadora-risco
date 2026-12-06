@@ -40,6 +40,13 @@ const els = {
   greetingText: document.getElementById('greetingText'),
   currentDate: document.getElementById('currentDate'),
 
+  // Navigation pages
+  navPageCalc: document.getElementById('navPageCalc'),
+  navPagePortfolio: document.getElementById('navPagePortfolio'),
+  viewCalculator: document.getElementById('viewCalculator'),
+  viewPortfolio: document.getElementById('viewPortfolio'),
+  quickLogTradeBtn: document.getElementById('quickLogTradeBtn'),
+
   navModeRisk: document.getElementById('navModeRisk'),
   navModePosition: document.getElementById('navModePosition'),
   breadcrumbMode: document.getElementById('breadcrumbMode'),
@@ -848,12 +855,39 @@ async function copyText(text, message) {
    Master Render & Event Wiring
    ========================================================================== */
 
+let currentPage = 'calculator';
+
+function setPage(page) {
+  currentPage = page === 'portfolio' ? 'portfolio' : 'calculator';
+  const isCalc = currentPage === 'calculator';
+  els.viewCalculator.classList.toggle('hidden', !isCalc);
+  els.viewPortfolio.classList.toggle('hidden', isCalc);
+  els.navPageCalc.classList.toggle('active', isCalc);
+  els.navPagePortfolio.classList.toggle('active', !isCalc);
+  els.appShell.classList.remove('mobile-open');
+
+  if (isCalc) {
+    renderModeUI();
+  } else {
+    els.breadcrumbMode.textContent = 'Carteira & Trades';
+    els.breadcrumbSub.textContent = 'Evolução de saldo, trades ativos e histórico por setup';
+    if (window.PortfolioApp && typeof window.PortfolioApp.render === 'function') {
+      window.PortfolioApp.render();
+    }
+  }
+}
+
 function renderAll(skipActiveInput = false) {
-  renderModeUI();
+  if (currentPage === 'calculator') {
+    renderModeUI();
+  }
   syncInputsFromState(skipActiveInput);
   renderSummaryBar();
   renderHeatmap();
   renderQuickTable();
+  if (window.PortfolioApp && typeof window.PortfolioApp.render === 'function') {
+    window.PortfolioApp.render();
+  }
 }
 
 function setTab(tab) {
@@ -883,16 +917,29 @@ function bindEvents() {
     els.appShell.classList.remove('mobile-open');
   });
 
+  // Page navigation
+  els.navPageCalc.addEventListener('click', () => setPage('calculator'));
+  els.navPagePortfolio.addEventListener('click', () => setPage('portfolio'));
+
+  if (els.quickLogTradeBtn) {
+    els.quickLogTradeBtn.addEventListener('click', () => {
+      setPage('portfolio');
+      if (window.PortfolioApp && typeof window.PortfolioApp.openNewTradeFromCalc === 'function') {
+        window.PortfolioApp.openNewTradeFromCalc();
+      }
+    });
+  }
+
   // Mode switching
   els.navModeRisk.addEventListener('click', () => {
     state.mode = 'risk';
-    els.appShell.classList.remove('mobile-open');
+    setPage('calculator');
     saveState();
     renderAll();
   });
   els.navModePosition.addEventListener('click', () => {
     state.mode = 'position';
-    els.appShell.classList.remove('mobile-open');
+    setPage('calculator');
     setTab('quick-table');
     saveState();
     renderAll();
@@ -1122,6 +1169,34 @@ function bindEvents() {
     showToast('Valores restaurados para o padrão.');
   });
 }
+
+// Expose shared API for portfolio.js
+window.RiskApp = {
+  getState: () => state,
+  formatMoney,
+  formatMoneyCompact,
+  formatPct,
+  formatStopLabel,
+  currencySymbol,
+  calcPositionForStop,
+  showToast,
+  setPage,
+  setAccountBalance: newBalance => {
+    if (!Number.isFinite(newBalance) || newBalance <= 0) return;
+    const prevAccount = Math.max(state.account, 0.01);
+    const riskPct = (state.riskUsd / prevAccount) * 100;
+    state.account = Number(newBalance.toFixed(2));
+    // Keep same risk % or keep riskUsd? Keep riskUsd proportional so risk % stays consistent
+    if (Number.isFinite(riskPct) && riskPct > 0) {
+      state.riskUsd = Number(((state.account * riskPct) / 100).toFixed(2));
+    }
+    saveState();
+    syncInputsFromState(false);
+    renderSummaryBar();
+    renderHeatmap();
+    renderQuickTable();
+  },
+};
 
 // Init
 updateGreeting();

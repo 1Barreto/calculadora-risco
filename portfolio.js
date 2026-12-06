@@ -1,0 +1,984 @@
+/* ==========================================================================
+   Painel de Risco — Page 2: Portfolio Evolution & Active Trade Journal
+   ========================================================================== */
+
+(() => {
+  const PF_STORAGE_KEY = 'painel_risco_portfolio_v1';
+
+  const app = window.RiskApp;
+  if (!app) return;
+
+  const els = {
+    activeTradesBadge: document.getElementById('activeTradesBadge'),
+
+    // Stats strip
+    pfCurrentBalance: document.getElementById('pfCurrentBalance'),
+    pfBalanceDelta: document.getElementById('pfBalanceDelta'),
+    pfTotalPnl: document.getElementById('pfTotalPnl'),
+    pfTotalR: document.getElementById('pfTotalR'),
+    pfWinRate: document.getElementById('pfWinRate'),
+    pfWinLoss: document.getElementById('pfWinLoss'),
+    pfActiveCount: document.getElementById('pfActiveCount'),
+    pfActiveRisk: document.getElementById('pfActiveRisk'),
+
+    // Actions & Drawers
+    toggleNewTradeBtn: document.getElementById('toggleNewTradeBtn'),
+    newTradePanel: document.getElementById('newTradePanel'),
+    closeNewTradeBtn: document.getElementById('closeNewTradeBtn'),
+    newTradeForm: document.getElementById('newTradeForm'),
+
+    tfSymbol: document.getElementById('tfSymbol'),
+    tfSideLong: document.getElementById('tfSideLong'),
+    tfSideShort: document.getElementById('tfSideShort'),
+    tfSetup: document.getElementById('tfSetup'),
+    setupSuggestions: document.getElementById('setupSuggestions'),
+    tfStopPct: document.getElementById('tfStopPct'),
+    tfRiskUsd: document.getElementById('tfRiskUsd'),
+    tfNote: document.getElementById('tfNote'),
+    tfPositionPreview: document.getElementById('tfPositionPreview'),
+
+    toggleBalancePanelBtn: document.getElementById('toggleBalancePanelBtn'),
+    balancePanel: document.getElementById('balancePanel'),
+    closeBalancePanelBtn: document.getElementById('closeBalancePanelBtn'),
+    initialBalanceForm: document.getElementById('initialBalanceForm'),
+    bpInitialInput: document.getElementById('bpInitialInput'),
+    cashflowForm: document.getElementById('cashflowForm'),
+    flowTypeDeposit: document.getElementById('flowTypeDeposit'),
+    flowTypeWithdraw: document.getElementById('flowTypeWithdraw'),
+    bpFlowAmount: document.getElementById('bpFlowAmount'),
+
+    exportBackupBtn: document.getElementById('exportBackupBtn'),
+    importBackupBtn: document.getElementById('importBackupBtn'),
+    importBackupFile: document.getElementById('importBackupFile'),
+
+    // Equity Curve
+    equityMeta: document.getElementById('equityMeta'),
+    equityWrap: document.getElementById('equityWrap'),
+    equitySvg: document.getElementById('equitySvg'),
+    equityTooltip: document.getElementById('equityTooltip'),
+
+    // Lists & History
+    activeTradesList: document.getElementById('activeTradesList'),
+    setupFilterPills: document.getElementById('setupFilterPills'),
+    setupStatsPill: document.getElementById('setupStatsPill'),
+    historyTableBody: document.getElementById('historyTableBody'),
+  };
+
+  let formSide = 'long';
+  let flowType = 'deposit';
+  let selectedSetupFilter = 'ALL';
+
+  let pf = loadPortfolio();
+
+  /* ========================================================================
+     Persistence & Helpers
+     ======================================================================== */
+
+  function loadPortfolio() {
+    const calcAccount = app.getState().account || 1000;
+    try {
+      const raw = localStorage.getItem(PF_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          initialBalance: Number.isFinite(Number(parsed.initialBalance)) && Number(parsed.initialBalance) > 0
+            ? Number(parsed.initialBalance)
+            : calcAccount,
+          cashflows: Array.isArray(parsed.cashflows) ? parsed.cashflows : [],
+          trades: Array.isArray(parsed.trades) ? parsed.trades : [],
+        };
+      }
+    } catch {
+      // Ignore storage errors
+    }
+    return {
+      initialBalance: calcAccount,
+      cashflows: [],
+      trades: [],
+    };
+  }
+
+  function savePortfolio() {
+    try {
+      localStorage.setItem(PF_STORAGE_KEY, JSON.stringify(pf));
+    } catch {
+      // Ignore quota errors
+    }
+  }
+
+  function uid() {
+    return `${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`;
+  }
+
+  function escapeHtml(str) {
+    return String(str || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function formatShortDate(iso) {
+    if (!iso) return '—';
+    const d = new Date(iso);
+    return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) +
+      ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+  }
+
+  function getTradeStats(trade) {
+    const tps = Array.isArray(trade.tps) ? trade.tps : [];
+    const closedPct = Math.min(100, tps.reduce((acc, t) => acc + (Number(t.pctClosed) || 0), 0));
+    const remainingPct = Math.max(0, Number((100 - closedPct).toFixed(2)));
+    const pnlUsd = tps.reduce((acc, t) => acc + (Number(t.pnlUsd) || 0), 0);
+    const totalR = trade.riskUsd > 0 ? pnlUsd / trade.riskUsd : 0;
+    return { closedPct, remainingPct, pnlUsd, totalR };
+  }
+
+  function getPortfolioMetrics() {
+    const netCashflows = pf.cashflows.reduce(
+      (acc, cf) => acc + (cf.type === 'withdraw' ? -Math.abs(cf.amount) : Math.abs(cf.amount)),
+      0
+    );
+    const closedTrades = pf.trades
+      .filter(t => t.status === 'closed')
+      .sort((a, b) => new Date(a.closedAt || a.openedAt) - new Date(b.closedAt || b.openedAt));
+    const activeTrades = pf.trades
+      .filter(t => t.status === 'active')
+      .sort((a, b) => new Date(b.openedAt) - new Date(a.openedAt));
+
+    let totalPnlUsd = 0;
+    let totalR = 0;
+    let wins = 0;
+    let losses = 0;
+    let bes = 0;
+
+    closedTrades.forEach(t => {
+      const s = getTradeStats(t);
+      totalPnlUsd += s.pnlUsd;
+      totalR += s.totalR;
+      if (s.pnlUsd > 0.005) wins++;
+      else if (s.pnlUsd < -0.005) losses++;
+      else bes++;
+    });
+
+    const activeRiskUsd = activeTrades.reduce((acc, t) => {
+      const s = getTradeStats(t);
+      return acc + t.riskUsd * (s.remainingPct / 100);
+    }, 0);
+
+    const baseCapital = Math.max(0.01, pf.initialBalance + netCashflows);
+    const currentBalance = Math.max(0.01, pf.initialBalance + netCashflows + totalPnlUsd);
+    const pctChange = (totalPnlUsd / baseCapital) * 100;
+    const decided = wins + losses;
+    const winRate = decided > 0 ? (wins / decided) * 100 : null;
+
+    return {
+      netCashflows,
+      closedTrades,
+      activeTrades,
+      totalPnlUsd,
+      totalR,
+      wins,
+      losses,
+      bes,
+      winRate,
+      activeRiskUsd,
+      currentBalance,
+      pctChange,
+    };
+  }
+
+  function syncCalculatorBalance() {
+    const m = getPortfolioMetrics();
+    app.setAccountBalance(m.currentBalance);
+  }
+
+  /* ========================================================================
+     Render Functions
+     ======================================================================== */
+
+  function renderStats(m) {
+    // Sidebar active badge
+    if (m.activeTrades.length > 0) {
+      els.activeTradesBadge.textContent = String(m.activeTrades.length);
+      els.activeTradesBadge.classList.remove('hidden');
+    } else {
+      els.activeTradesBadge.classList.add('hidden');
+    }
+
+    els.pfCurrentBalance.textContent = app.formatMoney(m.currentBalance, 2);
+    const deltaSign = m.pctChange >= 0 ? '+' : '';
+    els.pfBalanceDelta.textContent = `${deltaSign}${m.pctChange.toFixed(1)}%`;
+    els.pfBalanceDelta.className = `pstat-delta ${m.pctChange > 0.01 ? 'pos' : m.pctChange < -0.01 ? 'neg' : ''}`;
+
+    const pnlSign = m.totalPnlUsd > 0 ? '+' : '';
+    els.pfTotalPnl.textContent = `${pnlSign}${app.formatMoney(m.totalPnlUsd, 2)}`;
+    els.pfTotalPnl.className = `pstat-val ${m.totalPnlUsd > 0.005 ? 'value-emerald' : m.totalPnlUsd < -0.005 ? 'value-coral' : ''}`;
+    const rSign = m.totalR > 0 ? '+' : '';
+    els.pfTotalR.textContent = `${rSign}${m.totalR.toFixed(2)}R`;
+
+    els.pfWinRate.textContent = m.winRate === null ? '—' : `${m.winRate.toFixed(0)}%`;
+    els.pfWinLoss.textContent = m.bes > 0 ? `${m.wins}W / ${m.losses}L / ${m.bes}BE` : `${m.wins}W / ${m.losses}L`;
+
+    els.pfActiveCount.textContent = String(m.activeTrades.length);
+    els.pfActiveRisk.textContent = `risco ${app.formatMoney(m.activeRiskUsd, 2)}`;
+
+    const cfNote = m.netCashflows !== 0
+      ? ` · Aportes: ${m.netCashflows > 0 ? '+' : ''}${app.formatMoney(m.netCashflows, 0)}`
+      : '';
+    els.equityMeta.textContent = `Saldo inicial: ${app.formatMoney(pf.initialBalance, 2)}${cfNote}`;
+    els.bpInitialInput.value = Number(pf.initialBalance.toFixed(2));
+  }
+
+  function renderSetupDatalist() {
+    const unique = [...new Set(pf.trades.map(t => (t.setup || '').trim()).filter(Boolean))];
+    els.setupSuggestions.innerHTML = unique.map(s => `<option value="${escapeHtml(s)}"></option>`).join('');
+  }
+
+  function renderEquityCurve(m) {
+    const svg = els.equitySvg;
+    const W = 960;
+    const H = 185;
+    const padL = 66;
+    const padR = 24;
+    const padT = 18;
+    const padB = 28;
+    const plotW = W - padL - padR;
+    const plotH = H - padT - padB;
+
+    const startBal = pf.initialBalance + m.netCashflows;
+    let running = startBal;
+
+    const points = [{
+      label: 'Início',
+      balance: running,
+      pnlUsd: 0,
+      totalR: 0,
+      symbol: 'Saldo inicial',
+      setup: '',
+    }];
+
+    m.closedTrades.forEach((t, idx) => {
+      const s = getTradeStats(t);
+      running += s.pnlUsd;
+      points.push({
+        label: `#${idx + 1}`,
+        balance: running,
+        pnlUsd: s.pnlUsd,
+        totalR: s.totalR,
+        symbol: t.symbol,
+        setup: t.setup,
+        date: formatShortDate(t.closedAt || t.openedAt),
+      });
+    });
+
+    const values = points.map(p => p.balance);
+    let minV = Math.min(...values);
+    let maxV = Math.max(...values);
+    if (Math.abs(maxV - minV) < 1) {
+      const pad = Math.max(startBal * 0.05, 10);
+      minV = Math.max(0, minV - pad);
+      maxV = maxV + pad;
+    } else {
+      const span = maxV - minV;
+      minV = Math.max(0, minV - span * 0.14);
+      maxV = maxV + span * 0.14;
+    }
+
+    const span = maxV - minV || 1;
+    const isUp = running >= startBal;
+    const strokeColor = isUp ? '#34d399' : '#f06a73';
+    const gradId = 'eqAreaGrad';
+
+    let markup = `
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.22" />
+          <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.00" />
+        </linearGradient>
+      </defs>
+    `;
+
+    // Horizontal grid lines
+    const gridSteps = 3;
+    for (let i = 0; i <= gridSteps; i++) {
+      const ratio = i / gridSteps;
+      const y = padT + plotH - ratio * plotH;
+      const val = minV + ratio * span;
+      markup += `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${W - padR}" y2="${y.toFixed(1)}" stroke="rgba(255,255,255,0.05)" stroke-dasharray="${i === 0 ? '0' : '3 3'}" />`;
+      markup += `<text x="${padL - 10}" y="${(y + 4).toFixed(1)}" text-anchor="end" fill="#5a6073" font-size="11">${app.formatMoneyCompact(val)}</text>`;
+    }
+
+    // Baseline at initial balance
+    const baseY = padT + plotH - ((startBal - minV) / span) * plotH;
+    markup += `<line x1="${padL}" y1="${baseY.toFixed(1)}" x2="${W - padR}" y2="${baseY.toFixed(1)}" stroke="rgba(245, 184, 65, 0.28)" stroke-dasharray="4 4" />`;
+
+    if (points.length === 1) {
+      markup += `<text x="${(padL + plotW / 2).toFixed(1)}" y="${(baseY - 12).toFixed(1)}" text-anchor="middle" fill="#6b7280" font-size="12">Encerre seu primeiro trade para acompanhar a evolução da curva</text>`;
+      svg.innerHTML = markup;
+      return;
+    }
+
+    const coords = points.map((p, i) => {
+      const x = padL + (i / (points.length - 1)) * plotW;
+      const y = padT + plotH - ((p.balance - minV) / span) * plotH;
+      return { x, y, p };
+    });
+
+    const lineD = coords.map((c, i) => `${i === 0 ? 'M' : 'L'} ${c.x.toFixed(1)} ${c.y.toFixed(1)}`).join(' ');
+    const areaD = `${lineD} L ${coords[coords.length - 1].x.toFixed(1)} ${(padT + plotH).toFixed(1)} L ${coords[0].x.toFixed(1)} ${(padT + plotH).toFixed(1)} Z`;
+
+    markup += `<path d="${areaD}" fill="url(#${gradId})" />`;
+    markup += `<path d="${lineD}" fill="none" stroke="${strokeColor}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round" />`;
+
+    // Dots + X labels
+    const labelStep = Math.max(1, Math.ceil(coords.length / 10));
+    coords.forEach((c, i) => {
+      const dotColor = i === 0 ? '#f5b841' : (c.p.pnlUsd >= 0 ? '#34d399' : '#f06a73');
+      markup += `<circle class="eq-dot" data-idx="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${dotColor}" stroke="#11131a" stroke-width="1.8" style="cursor:pointer" />`;
+      if (i === 0 || i === coords.length - 1 || i % labelStep === 0) {
+        markup += `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#6b7280" font-size="11">${c.p.label}</text>`;
+      }
+    });
+
+    svg.innerHTML = markup;
+
+    svg.querySelectorAll('.eq-dot').forEach(dot => {
+      const idx = Number(dot.dataset.idx);
+      const c = coords[idx];
+      dot.addEventListener('mouseenter', () => {
+        const rect = dot.getBoundingClientRect();
+        const wrapRect = els.equityWrap.getBoundingClientRect();
+        const left = Math.min(Math.max(rect.left - wrapRect.left + 4, 92), wrapRect.width - 92);
+        const top = Math.max(58, rect.top - wrapRect.top);
+        const sign = c.p.pnlUsd > 0 ? '+' : '';
+        const rSign = c.p.totalR > 0 ? '+' : '';
+        const pnlColor = c.p.pnlUsd > 0 ? 'var(--emerald)' : c.p.pnlUsd < 0 ? 'var(--coral)' : 'var(--amber)';
+
+        els.equityTooltip.innerHTML = idx === 0
+          ? `<div class="eq-tt-head">Saldo Inicial</div><div class="eq-tt-row"><span>Saldo:</span><strong>${app.formatMoney(c.p.balance, 2)}</strong></div>`
+          : `
+            <div class="eq-tt-head">${c.p.label} · ${escapeHtml(c.p.symbol)}</div>
+            <div class="eq-tt-row"><span>Setup:</span><strong>${escapeHtml(c.p.setup)}</strong></div>
+            <div class="eq-tt-row"><span>Resultado:</span><strong style="color:${pnlColor}">${sign}${app.formatMoney(c.p.pnlUsd, 2)} (${rSign}${c.p.totalR.toFixed(2)}R)</strong></div>
+            <div class="eq-tt-row"><span>Saldo:</span><strong>${app.formatMoney(c.p.balance, 2)}</strong></div>
+          `;
+        els.equityTooltip.style.left = `${left}px`;
+        els.equityTooltip.style.top = `${top}px`;
+        els.equityTooltip.classList.remove('hidden');
+      });
+      dot.addEventListener('mouseleave', () => els.equityTooltip.classList.add('hidden'));
+    });
+  }
+
+  function renderActiveTrades(m) {
+    if (m.activeTrades.length === 0) {
+      els.activeTradesList.innerHTML = `
+        <div class="card empty-state-card">
+          Nenhum trade ativo no momento. Clique em <strong>+ Novo trade</strong> acima (ou em <strong>Registrar trade</strong> direto na Calculadora) para acompanhar uma posição.
+        </div>
+      `;
+      return;
+    }
+
+    els.activeTradesList.innerHTML = m.activeTrades.map(t => {
+      const s = getTradeStats(t);
+      const tps = Array.isArray(t.tps) ? t.tps : [];
+      const defaultPct = Math.min(50, s.remainingPct);
+      const defaultR = 2;
+      const previewUsd = t.riskUsd * defaultR * (defaultPct / 100);
+      const stopRemLoss = t.riskUsd * (s.remainingPct / 100);
+      const pnlSign = s.pnlUsd > 0 ? '+' : '';
+      const rSign = s.totalR > 0 ? '+' : '';
+
+      const tpChipsHtml = tps.length > 0
+        ? `<div class="tc-tps-list">${tps.map((tp, idx) => {
+            const neg = tp.pnlUsd < 0;
+            const sign = tp.pnlUsd > 0 ? '+' : '';
+            return `
+              <span class="tp-chip ${neg ? 'neg' : ''}">
+                TP${idx + 1}: ${Number(tp.pctClosed.toFixed(0))}% @ ${Number(tp.rMultiple.toFixed(2))}R (${sign}${app.formatMoney(tp.pnlUsd, 2)})
+                <button type="button" class="tp-chip-del" data-del-tp="${t.id}:${tp.id}" title="Remover parcial">×</button>
+              </span>
+            `;
+          }).join('')}</div>`
+        : '';
+
+      return `
+        <article class="card trade-card" data-trade-id="${t.id}">
+          <div class="tc-head">
+            <div class="tc-title-group">
+              <span class="tc-symbol">${escapeHtml(t.symbol)}</span>
+              <span class="side-pill ${t.side}">${t.side === 'short' ? 'Short' : 'Long'}</span>
+              <span class="setup-pill">${escapeHtml(t.setup)}</span>
+            </div>
+            <div class="tc-meta-right">
+              <span>Stop ${app.formatStopLabel(t.stopPct)}</span>
+              <span>·</span>
+              <span>Risco ${app.formatMoney(t.riskUsd, 2)}</span>
+              <button type="button" class="remove-stop-btn" data-delete-trade="${t.id}" title="Excluir trade">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <line x1="18" y1="6" x2="6" y2="18" />
+                  <line x1="6" y1="6" x2="18" y2="18" />
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          ${t.note ? `<div class="tc-note">${escapeHtml(t.note)}</div>` : ''}
+
+          <div class="tc-progress-block">
+            <div class="tc-progress-labels">
+              <span>Posição restante: <strong>${Number(s.remainingPct.toFixed(0))}%</strong></span>
+              <span>Realizado: <strong style="color:${s.pnlUsd >= 0 ? 'var(--emerald)' : 'var(--coral)'}">${pnlSign}${app.formatMoney(s.pnlUsd, 2)} (${rSign}${s.totalR.toFixed(2)}R)</strong></span>
+            </div>
+            <div class="tc-progress-track">
+              <div class="tc-progress-fill" style="width:${s.remainingPct}%"></div>
+            </div>
+          </div>
+
+          ${tpChipsHtml}
+
+          <!-- Inline TP Form (in R multiple) -->
+          <div class="tc-tp-form" data-tp-box="${t.id}" data-risk="${t.riskUsd}" data-rem="${s.remainingPct}">
+            <div class="tc-tp-row">
+              <div class="quick-chips">
+                <button type="button" class="chip" data-tp-pct="25">25%</button>
+                <button type="button" class="chip" data-tp-pct="50">50%</button>
+                <button type="button" class="chip" data-tp-pct="75">75%</button>
+                <button type="button" class="chip" data-tp-pct="${s.remainingPct}">100% rest.</button>
+              </div>
+              <div class="quick-chips" style="margin-left:auto">
+                <button type="button" class="chip" data-tp-r="1">1R</button>
+                <button type="button" class="chip" data-tp-r="1.5">1.5R</button>
+                <button type="button" class="chip" data-tp-r="2">2R</button>
+                <button type="button" class="chip" data-tp-r="3">3R</button>
+              </div>
+            </div>
+            <div class="tc-tp-row">
+              <div class="tc-mini-field" title="% da posição total a fechar">
+                <input type="number" class="tp-pct-input" min="1" max="${s.remainingPct}" step="any" value="${defaultPct}" inputmode="decimal" />
+                <span>%</span>
+              </div>
+              <div class="tc-mini-field" title="Múltiplo de risco atingido (ex: 2 = 2R)">
+                <input type="number" class="tp-r-input" step="any" value="${defaultR}" inputmode="decimal" />
+                <span>R</span>
+              </div>
+              <span class="tc-tp-preview">+${app.formatMoney(previewUsd, 2)}</span>
+              <button type="button" class="tc-add-tp-btn" data-add-tp="${t.id}">+ Take Profit</button>
+            </div>
+          </div>
+
+          <div class="tc-close-row">
+            <button type="button" class="tc-close-btn close-tp" data-close-remaining="${t.id}" title="Fechar os ${Number(s.remainingPct.toFixed(0))}% restantes usando o R digitado acima">
+              Fechar 100% (no R acima)
+            </button>
+            <button type="button" class="tc-close-btn close-be" data-close-be="${t.id}">
+              Breakeven (0R)
+            </button>
+            <button type="button" class="tc-close-btn close-stop" data-close-stop="${t.id}">
+              Tomei Stop (-${app.formatMoney(stopRemLoss, 2)})
+            </button>
+          </div>
+        </article>
+      `;
+    }).join('');
+
+    // Wire events inside active trade cards
+    els.activeTradesList.querySelectorAll('[data-tp-box]').forEach(box => {
+      const risk = Number(box.dataset.risk);
+      const rem = Number(box.dataset.rem);
+      const pctInput = box.querySelector('.tp-pct-input');
+      const rInput = box.querySelector('.tp-r-input');
+      const preview = box.querySelector('.tc-tp-preview');
+
+      const updatePreview = () => {
+        const pct = Math.min(rem, Math.max(0, parseFloat(pctInput.value) || 0));
+        const r = parseFloat(rInput.value) || 0;
+        const usd = risk * r * (pct / 100);
+        const sign = usd >= 0 ? '+' : '';
+        preview.textContent = `${sign}${app.formatMoney(usd, 2)}`;
+        preview.style.color = usd >= 0 ? 'var(--emerald)' : 'var(--coral)';
+      };
+
+      pctInput.addEventListener('input', updatePreview);
+      rInput.addEventListener('input', updatePreview);
+
+      box.querySelectorAll('[data-tp-pct]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          pctInput.value = String(Math.min(rem, Number(btn.dataset.tpPct)));
+          updatePreview();
+        });
+      });
+
+      box.querySelectorAll('[data-tp-r]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          rInput.value = btn.dataset.tpR;
+          updatePreview();
+        });
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-add-tp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.addTp;
+        const box = els.activeTradesList.querySelector(`[data-tp-box="${id}"]`);
+        const pct = parseFloat(box.querySelector('.tp-pct-input').value);
+        const r = parseFloat(box.querySelector('.tp-r-input').value);
+        addTakeProfit(id, pct, r);
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-del-tp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [tradeId, tpId] = btn.dataset.delTp.split(':');
+        const trade = pf.trades.find(t => t.id === tradeId);
+        if (!trade) return;
+        trade.tps = (trade.tps || []).filter(tp => tp.id !== tpId);
+        savePortfolio();
+        renderPortfolio();
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-close-remaining]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.closeRemaining;
+        const trade = pf.trades.find(t => t.id === id);
+        if (!trade) return;
+        const s = getTradeStats(trade);
+        const box = els.activeTradesList.querySelector(`[data-tp-box="${id}"]`);
+        const r = parseFloat(box.querySelector('.tp-r-input').value);
+        if (!Number.isFinite(r)) {
+          app.showToast('Digite o múltiplo de risco (R) para encerrar.');
+          return;
+        }
+        closeTradeWithExit(id, s.remainingPct, r, r >= 0 ? 'tp' : 'manual');
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-close-be]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.closeBe;
+        const trade = pf.trades.find(t => t.id === id);
+        if (!trade) return;
+        const s = getTradeStats(trade);
+        closeTradeWithExit(id, s.remainingPct, 0, 'breakeven');
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-close-stop]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.closeStop;
+        const trade = pf.trades.find(t => t.id === id);
+        if (!trade) return;
+        const s = getTradeStats(trade);
+        closeTradeWithExit(id, s.remainingPct, -1, 'stop');
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-delete-trade]').forEach(btn => {
+      btn.addEventListener('click', () => deleteTrade(btn.dataset.deleteTrade));
+    });
+  }
+
+  function renderHistory(m) {
+    const setups = [...new Set(m.closedTrades.map(t => (t.setup || 'Sem setup').trim()))];
+    if (selectedSetupFilter !== 'ALL' && !setups.includes(selectedSetupFilter)) {
+      selectedSetupFilter = 'ALL';
+    }
+
+    els.setupFilterPills.innerHTML = [
+      `<button type="button" class="chip ${selectedSetupFilter === 'ALL' ? 'active' : ''}" data-setup-filter="ALL">Todos (${m.closedTrades.length})</button>`,
+      ...setups.map(st => {
+        const count = m.closedTrades.filter(t => (t.setup || 'Sem setup').trim() === st).length;
+        return `<button type="button" class="chip ${selectedSetupFilter === st ? 'active' : ''}" data-setup-filter="${escapeHtml(st)}">${escapeHtml(st)} (${count})</button>`;
+      }),
+    ].join('');
+
+    els.setupFilterPills.querySelectorAll('[data-setup-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedSetupFilter = btn.dataset.setupFilter;
+        renderHistory(getPortfolioMetrics());
+      });
+    });
+
+    const filtered = selectedSetupFilter === 'ALL'
+      ? [...m.closedTrades].reverse()
+      : m.closedTrades.filter(t => (t.setup || 'Sem setup').trim() === selectedSetupFilter).reverse();
+
+    if (selectedSetupFilter !== 'ALL' && filtered.length > 0) {
+      let w = 0, l = 0, sumUsd = 0, sumR = 0;
+      filtered.forEach(t => {
+        const s = getTradeStats(t);
+        sumUsd += s.pnlUsd;
+        sumR += s.totalR;
+        if (s.pnlUsd > 0.005) w++;
+        else if (s.pnlUsd < -0.005) l++;
+      });
+      const wr = (w + l) > 0 ? `${((w / (w + l)) * 100).toFixed(0)}%` : '—';
+      els.setupStatsPill.textContent = `${selectedSetupFilter}: ${wr} WR · ${sumR >= 0 ? '+' : ''}${sumR.toFixed(2)}R · ${sumUsd >= 0 ? '+' : ''}${app.formatMoney(sumUsd, 2)}`;
+      els.setupStatsPill.classList.remove('hidden');
+    } else {
+      els.setupStatsPill.classList.add('hidden');
+    }
+
+    if (filtered.length === 0) {
+      els.historyTableBody.innerHTML = `
+        <tr>
+          <td colspan="9" style="text-align:center;color:var(--text-muted);padding:26px 16px">
+            Nenhum trade encerrado ainda.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    els.historyTableBody.innerHTML = filtered.map(t => {
+      const s = getTradeStats(t);
+      const tps = Array.isArray(t.tps) ? t.tps : [];
+      const tpSummary = tps.map(tp => {
+        const pct = Number(tp.pctClosed.toFixed(0));
+        if (tp.rMultiple === -1 && tp.isClose && t.closeReason === 'stop') return `Stop (${pct}%)`;
+        if (tp.rMultiple === 0 && tp.isClose && t.closeReason === 'breakeven') return `BE (${pct}%)`;
+        return `${pct}% @ ${Number(tp.rMultiple.toFixed(2))}R`;
+      }).join(' · ');
+
+      const badgeCls = s.pnlUsd > 0.005 ? 'win' : s.pnlUsd < -0.005 ? 'loss' : 'be';
+      const rSign = s.totalR > 0 ? '+' : '';
+      const usdSign = s.pnlUsd > 0 ? '+' : '';
+
+      return `
+        <tr>
+          <td style="color:var(--text-secondary)">${formatShortDate(t.closedAt || t.openedAt)}</td>
+          <td>
+            <span class="stop-cell">
+              ${escapeHtml(t.symbol)}
+              <span class="side-pill ${t.side}">${t.side === 'short' ? 'S' : 'L'}</span>
+            </span>
+          </td>
+          <td><span class="setup-pill">${escapeHtml(t.setup)}</span></td>
+          <td class="num">${app.formatStopLabel(t.stopPct)}</td>
+          <td class="num">${app.formatMoney(t.riskUsd, 2)}</td>
+          <td style="color:var(--text-secondary);font-size:12px">${tpSummary || '—'}</td>
+          <td class="num"><span class="outcome-badge ${badgeCls}">${rSign}${s.totalR.toFixed(2)}R</span></td>
+          <td class="num ${s.pnlUsd > 0.005 ? 'profit-text' : s.pnlUsd < -0.005 ? 'loss-text' : ''}">
+            ${usdSign}${app.formatMoney(s.pnlUsd, 2)}
+          </td>
+          <td class="num">
+            <button type="button" class="remove-stop-btn" data-delete-history="${t.id}" title="Excluir trade do histórico">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          </td>
+        </tr>
+      `;
+    }).join('');
+
+    els.historyTableBody.querySelectorAll('[data-delete-history]').forEach(btn => {
+      btn.addEventListener('click', () => deleteTrade(btn.dataset.deleteHistory));
+    });
+  }
+
+  function renderPortfolio() {
+    const m = getPortfolioMetrics();
+    renderStats(m);
+    renderSetupDatalist();
+    renderEquityCurve(m);
+    renderActiveTrades(m);
+    renderHistory(m);
+  }
+
+  /* ========================================================================
+     Actions (Open, Add TP, Close, Delete, Cashflow, Backup)
+     ======================================================================== */
+
+  function addTakeProfit(tradeId, pctClosed, rMultiple) {
+    const trade = pf.trades.find(t => t.id === tradeId);
+    if (!trade || trade.status !== 'active') return;
+    const s = getTradeStats(trade);
+    if (!Number.isFinite(pctClosed) || pctClosed <= 0) {
+      app.showToast('Informe a % da posição fechada.');
+      return;
+    }
+    if (!Number.isFinite(rMultiple)) {
+      app.showToast('Informe o múltiplo de risco (R).');
+      return;
+    }
+
+    const clampedPct = Math.min(s.remainingPct, pctClosed);
+    const pnlUsd = Number((trade.riskUsd * rMultiple * (clampedPct / 100)).toFixed(2));
+    trade.tps.push({
+      id: uid(),
+      pctClosed: clampedPct,
+      rMultiple,
+      pnlUsd,
+      at: new Date().toISOString(),
+    });
+
+    const after = getTradeStats(trade);
+    if (after.remainingPct <= 0.05) {
+      trade.status = 'closed';
+      trade.closedAt = new Date().toISOString();
+      trade.closeReason = after.pnlUsd > 0.005 ? 'tp' : after.pnlUsd < -0.005 ? 'stop' : 'breakeven';
+      savePortfolio();
+      syncCalculatorBalance();
+      renderPortfolio();
+      app.showToast(`Trade ${trade.symbol} encerrado 100%! (${after.pnlUsd >= 0 ? '+' : ''}${app.formatMoney(after.pnlUsd, 2)})`);
+    } else {
+      savePortfolio();
+      renderPortfolio();
+      app.showToast(`TP registrado: ${Number(clampedPct.toFixed(0))}% @ ${rMultiple}R (${pnlUsd >= 0 ? '+' : ''}${app.formatMoney(pnlUsd, 2)})`);
+    }
+  }
+
+  function closeTradeWithExit(tradeId, remainingPct, rMultiple, reason) {
+    const trade = pf.trades.find(t => t.id === tradeId);
+    if (!trade || trade.status !== 'active') return;
+
+    if (remainingPct > 0.01) {
+      const pnlUsd = Number((trade.riskUsd * rMultiple * (remainingPct / 100)).toFixed(2));
+      trade.tps.push({
+        id: uid(),
+        pctClosed: remainingPct,
+        rMultiple,
+        pnlUsd,
+        isClose: true,
+        at: new Date().toISOString(),
+      });
+    }
+
+    trade.status = 'closed';
+    trade.closedAt = new Date().toISOString();
+    trade.closeReason = reason;
+
+    const after = getTradeStats(trade);
+    savePortfolio();
+    syncCalculatorBalance();
+    renderPortfolio();
+
+    const sign = after.pnlUsd > 0 ? '+' : '';
+    app.showToast(`Trade ${trade.symbol} encerrado: ${sign}${app.formatMoney(after.pnlUsd, 2)} (${after.totalR >= 0 ? '+' : ''}${after.totalR.toFixed(2)}R). Saldo atualizado!`);
+  }
+
+  function deleteTrade(tradeId) {
+    const idx = pf.trades.findIndex(t => t.id === tradeId);
+    if (idx === -1) return;
+    const wasClosed = pf.trades[idx].status === 'closed';
+    pf.trades.splice(idx, 1);
+    savePortfolio();
+    if (wasClosed) {
+      syncCalculatorBalance();
+    }
+    renderPortfolio();
+    app.showToast('Trade removido.');
+  }
+
+  function updateNewTradePreview() {
+    const stop = parseFloat(els.tfStopPct.value) || 0;
+    const risk = parseFloat(els.tfRiskUsd.value) || 0;
+    const pos = stop > 0 && risk > 0 ? app.calcPositionForStop(risk, stop) : 0;
+    els.tfPositionPreview.textContent = `Posição est.: ${app.formatMoney(pos, 2)}`;
+  }
+
+  function openNewTradeFromCalc() {
+    const st = app.getState();
+    els.tfStopPct.value = Number(st.stopPct.toFixed(2));
+    els.tfRiskUsd.value = Number(st.riskUsd.toFixed(2));
+    els.balancePanel.classList.add('hidden');
+    els.newTradePanel.classList.remove('hidden');
+    updateNewTradePreview();
+    els.tfSetup.focus();
+  }
+
+  /* ========================================================================
+     Event Binding
+     ======================================================================== */
+
+  function bindPortfolioEvents() {
+    els.toggleNewTradeBtn.addEventListener('click', () => {
+      const opening = els.newTradePanel.classList.contains('hidden');
+      els.balancePanel.classList.add('hidden');
+      if (opening) {
+        openNewTradeFromCalc();
+      } else {
+        els.newTradePanel.classList.add('hidden');
+      }
+    });
+
+    els.closeNewTradeBtn.addEventListener('click', () => {
+      els.newTradePanel.classList.add('hidden');
+    });
+
+    els.toggleBalancePanelBtn.addEventListener('click', () => {
+      els.newTradePanel.classList.add('hidden');
+      els.balancePanel.classList.toggle('hidden');
+    });
+
+    els.closeBalancePanelBtn.addEventListener('click', () => {
+      els.balancePanel.classList.add('hidden');
+    });
+
+    // Symbol quick chips
+    document.querySelectorAll('#symbolChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        els.tfSymbol.value = btn.dataset.symbol;
+        document.querySelectorAll('#symbolChips .chip').forEach(c => c.classList.toggle('active', c === btn));
+      });
+    });
+
+    // Side toggle
+    els.tfSideLong.addEventListener('click', () => {
+      formSide = 'long';
+      els.tfSideLong.classList.add('active-long');
+      els.tfSideShort.classList.remove('active-short');
+    });
+    els.tfSideShort.addEventListener('click', () => {
+      formSide = 'short';
+      els.tfSideShort.classList.add('active-short');
+      els.tfSideLong.classList.remove('active-long');
+    });
+
+    els.tfStopPct.addEventListener('input', updateNewTradePreview);
+    els.tfRiskUsd.addEventListener('input', updateNewTradePreview);
+
+    // Submit new active trade
+    els.newTradeForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const symbol = (els.tfSymbol.value || '').trim().toUpperCase();
+      const setup = (els.tfSetup.value || '').trim();
+      const stopPct = parseFloat(els.tfStopPct.value);
+      const riskUsd = parseFloat(els.tfRiskUsd.value);
+      const note = (els.tfNote.value || '').trim();
+
+      if (!symbol || !setup || !Number.isFinite(stopPct) || stopPct <= 0 || !Number.isFinite(riskUsd) || riskUsd <= 0) {
+        app.showToast('Preencha ativo, setup, stop e risco corretamente.');
+        return;
+      }
+
+      pf.trades.push({
+        id: uid(),
+        openedAt: new Date().toISOString(),
+        closedAt: null,
+        status: 'active',
+        closeReason: null,
+        symbol,
+        side: formSide,
+        setup,
+        stopPct,
+        riskUsd,
+        note,
+        tps: [],
+      });
+
+      els.tfNote.value = '';
+      els.newTradePanel.classList.add('hidden');
+      savePortfolio();
+      renderPortfolio();
+      app.showToast(`Trade ${symbol} (${formSide.toUpperCase()}) aberto!`);
+    });
+
+    // Initial balance update
+    els.initialBalanceForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const val = parseFloat(els.bpInitialInput.value);
+      if (!Number.isFinite(val) || val <= 0) {
+        app.showToast('Digite um saldo inicial válido.');
+        return;
+      }
+      pf.initialBalance = Number(val.toFixed(2));
+      savePortfolio();
+      syncCalculatorBalance();
+      renderPortfolio();
+      app.showToast(`Saldo inicial atualizado para ${app.formatMoney(pf.initialBalance, 2)}.`);
+    });
+
+    // Cashflow type toggle
+    els.flowTypeDeposit.addEventListener('click', () => {
+      flowType = 'deposit';
+      els.flowTypeDeposit.classList.add('active');
+      els.flowTypeWithdraw.classList.remove('active');
+    });
+    els.flowTypeWithdraw.addEventListener('click', () => {
+      flowType = 'withdraw';
+      els.flowTypeWithdraw.classList.add('active');
+      els.flowTypeDeposit.classList.remove('active');
+    });
+
+    // Register deposit/withdraw
+    els.cashflowForm.addEventListener('submit', e => {
+      e.preventDefault();
+      const amt = parseFloat(els.bpFlowAmount.value);
+      if (!Number.isFinite(amt) || amt <= 0) {
+        app.showToast('Digite um valor válido.');
+        return;
+      }
+      pf.cashflows.push({
+        id: uid(),
+        date: new Date().toISOString(),
+        type: flowType,
+        amount: Number(amt.toFixed(2)),
+      });
+      els.bpFlowAmount.value = '';
+      savePortfolio();
+      syncCalculatorBalance();
+      renderPortfolio();
+      app.showToast(`${flowType === 'deposit' ? 'Depósito' : 'Saque'} de ${app.formatMoney(amt, 2)} registrado!`);
+    });
+
+    // Export JSON Backup
+    els.exportBackupBtn.addEventListener('click', () => {
+      const payload = {
+        exportedAt: new Date().toISOString(),
+        portfolio: pf,
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `painel-risco-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      app.showToast('Backup JSON exportado!');
+    });
+
+    // Import JSON Backup
+    els.importBackupBtn.addEventListener('click', () => els.importBackupFile.click());
+    els.importBackupFile.addEventListener('change', async () => {
+      const file = els.importBackupFile.files && els.importBackupFile.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        const imported = data.portfolio || data;
+        if (!Array.isArray(imported.trades) || !Number.isFinite(Number(imported.initialBalance))) {
+          throw new Error('Formato inválido');
+        }
+        pf = {
+          initialBalance: Number(imported.initialBalance),
+          cashflows: Array.isArray(imported.cashflows) ? imported.cashflows : [],
+          trades: imported.trades,
+        };
+        savePortfolio();
+        syncCalculatorBalance();
+        renderPortfolio();
+        app.showToast(`Backup importado (${pf.trades.length} trades)!`);
+      } catch {
+        app.showToast('Arquivo de backup inválido.');
+      } finally {
+        els.importBackupFile.value = '';
+      }
+    });
+  }
+
+  window.PortfolioApp = {
+    render: renderPortfolio,
+    openNewTradeFromCalc,
+  };
+
+  bindPortfolioEvents();
+  renderPortfolio();
+})();
