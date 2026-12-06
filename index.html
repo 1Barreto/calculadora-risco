@@ -107,10 +107,14 @@
               <span class="mini-input-suffix">%</span>
             </div>
             <div class="micro-chips" id="feeChips">
-              <button type="button" class="micro-chip active" data-fee="0">0%</button>
-              <button type="button" class="micro-chip" data-fee="0.02" title="Bybit Maker (Limite)">0.02%</button>
-              <button type="button" class="micro-chip" data-fee="0.055" title="Bybit Taker (Mercado / Stop)">0.055%</button>
-              <button type="button" class="micro-chip" data-fee="0.1" title="Bybit Spot">0.10%</button>
+              <button type="button" class="micro-chip" data-fee="0.0375" title="Bybit: Entrada Limite (0.02%) + Stop Mercado (0.055%)">
+                <span>Limite + Stop Mercado</span>
+                <span class="micro-chip-val">0.075%</span>
+              </button>
+              <button type="button" class="micro-chip" data-fee="0.055" title="Bybit: Entrada Mercado (0.055%) + Stop Mercado (0.055%)">
+                <span>Mercado + Stop Mercado</span>
+                <span class="micro-chip-val">0.11%</span>
+              </button>
             </div>
           </div>
 

@@ -332,7 +332,8 @@ function syncInputsFromState(skipActiveEl = false) {
   });
 
   const roundTrip = (state.feePerSidePct || 0) * 2;
-  els.feeRoundtripHint.textContent = `${roundTrip.toFixed(2)}% ida+volta`;
+  const roundTripLabel = roundTrip === 0 ? '0.00' : Number(roundTrip.toFixed(4)).toString();
+  els.feeRoundtripHint.textContent = `${roundTripLabel}% ida+volta`;
 }
 
 function renderModeUI() {
