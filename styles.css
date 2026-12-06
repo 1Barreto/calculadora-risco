@@ -1158,12 +1158,65 @@ input[type="number"] {
 }
 
 .heatmap-table th.col-clickable {
+  position: relative;
   cursor: pointer;
+  padding-left: 14px;
+  padding-right: 14px;
 }
 
 .heatmap-table th.col-clickable:hover {
   color: var(--text-primary);
   background: rgba(255, 255, 255, 0.04);
+}
+
+.th-stop-wrap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.th-stop-remove {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 16px;
+  height: 16px;
+  border-radius: 5px;
+  border: none;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  opacity: 0;
+  transition: opacity 0.14s ease, background 0.14s ease, color 0.14s ease;
+}
+
+.heatmap-table th.col-clickable:hover .th-stop-remove,
+.heatmap-table th.col-clickable:focus-within .th-stop-remove {
+  opacity: 1;
+}
+
+.th-stop-remove:hover {
+  background: var(--coral-dim);
+  color: var(--coral);
+}
+
+.th-stop-edit-input {
+  width: 56px;
+  height: 24px;
+  background: var(--bg-input);
+  border: 1px solid rgba(52, 211, 153, 0.65);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  padding: 0 4px;
 }
 
 .heatmap-table th.col-active {

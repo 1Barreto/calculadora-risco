@@ -406,13 +406,20 @@ function renderHeatmap() {
     { dot: '#fb923c', rgb: '180, 83, 25' },
   ];
 
-  // Header (clickable stop columns!)
+  // Header (clickable, editable on double-click, removable on hover ×)
   els.heatmapHead.innerHTML = `
     <tr>
       <th>Risco (${currencySymbol()} / %)</th>
       ${state.stops.map((s, cIdx) => {
         const isActiveCol = Math.abs(s - state.stopPct) < 0.001;
-        return `<th class="col-clickable ${isActiveCol ? 'col-active' : ''}" data-col="${cIdx}" data-select-stop="${s}" title="Selecionar stop ${formatStopLabel(s)}">${formatStopLabel(s)}</th>`;
+        return `
+          <th class="col-clickable ${isActiveCol ? 'col-active' : ''}" data-col="${cIdx}" data-select-stop="${s}" title="Clique: selecionar · Duplo clique: editar · ×: remover">
+            <span class="th-stop-wrap">
+              <span class="th-stop-label">${formatStopLabel(s)}</span>
+            </span>
+            <button type="button" class="th-stop-remove" data-hm-remove-stop="${s}" aria-label="Remover stop ${formatStopLabel(s)}" title="Remover stop ${formatStopLabel(s)}">×</button>
+          </th>
+        `;
       }).join('')}
       <th>1x Spot</th>
     </tr>
@@ -477,12 +484,90 @@ function renderHeatmap() {
     `;
   }).join('');
 
-  // Bind column header clicks to select stop
+  // Bind column header clicks (select), double-clicks (inline edit), and × (remove)
   els.heatmapHead.querySelectorAll('[data-select-stop]').forEach(th => {
-    th.addEventListener('click', () => {
-      state.stopPct = Number(th.dataset.selectStop);
+    const oldStop = Number(th.dataset.selectStop);
+
+    th.addEventListener('click', e => {
+      if (e.target.closest('.th-stop-remove') || e.target.closest('.th-stop-edit-input')) return;
+      state.stopPct = oldStop;
       saveState();
       renderAll();
+    });
+
+    th.addEventListener('dblclick', e => {
+      if (e.target.closest('.th-stop-remove')) return;
+      e.stopPropagation();
+      const wrap = th.querySelector('.th-stop-wrap');
+      if (!wrap || wrap.querySelector('input')) return;
+
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.className = 'th-stop-edit-input';
+      input.min = '0.05';
+      input.max = '50';
+      input.step = 'any';
+      input.value = String(oldStop);
+      input.setAttribute('aria-label', `Editar stop ${formatStopLabel(oldStop)}`);
+
+      wrap.innerHTML = '';
+      wrap.appendChild(input);
+      input.focus();
+      input.select();
+
+      let finished = false;
+      const commit = () => {
+        if (finished) return;
+        finished = true;
+        const val = parseFloat(input.value);
+        if (!Number.isFinite(val) || val < 0.05 || val > 50) {
+          renderHeatmap();
+          return;
+        }
+        const rounded = Number(val.toFixed(2));
+        if (Math.abs(rounded - oldStop) < 0.005) {
+          renderHeatmap();
+          return;
+        }
+        const nextStops = state.stops.filter(s => Math.abs(s - oldStop) > 0.0001 && Math.abs(s - rounded) > 0.0001);
+        nextStops.push(rounded);
+        state.stops = nextStops.sort((a, b) => a - b);
+        if (Math.abs(state.stopPct - oldStop) < 0.001) {
+          state.stopPct = rounded;
+        }
+        saveState();
+        renderAll();
+        showToast(`Stop atualizado para ${formatStopLabel(rounded)}.`);
+      };
+
+      input.addEventListener('keydown', ev => {
+        if (ev.key === 'Enter') {
+          ev.preventDefault();
+          commit();
+        } else if (ev.key === 'Escape') {
+          finished = true;
+          renderHeatmap();
+        }
+      });
+      input.addEventListener('blur', commit);
+    });
+  });
+
+  els.heatmapHead.querySelectorAll('[data-hm-remove-stop]').forEach(btn => {
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (state.stops.length <= 1) {
+        showToast('Mantenha pelo menos 1 distância de stop.');
+        return;
+      }
+      const target = Number(btn.dataset.hmRemoveStop);
+      state.stops = state.stops.filter(s => Math.abs(s - target) > 0.0001);
+      if (Math.abs(state.stopPct - target) < 0.001 && state.stops.length > 0) {
+        state.stopPct = state.stops[0];
+      }
+      saveState();
+      renderAll();
+      showToast(`Stop ${formatStopLabel(target)} removido.`);
     });
   });
 
