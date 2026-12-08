@@ -84,6 +84,8 @@ const els = {
 
   // Tables & Matrix
   tabHeatmap: document.getElementById('tabHeatmap'),
+  tabInvLong: document.getElementById('tabInvLong'),
+  tabInvShort: document.getElementById('tabInvShort'),
   tabQuickTable: document.getElementById('tabQuickTable'),
   panelHeatmap: document.getElementById('panelHeatmap'),
   panelQuickTable: document.getElementById('panelQuickTable'),
@@ -1078,16 +1080,31 @@ function renderAll(skipActiveInput = false) {
 }
 
 function setTab(tab) {
-  state.activeTab = tab;
-  const isHeatmap = tab === 'heatmap';
-  els.tabHeatmap.classList.toggle('active', isHeatmap);
-  els.tabHeatmap.setAttribute('aria-selected', String(isHeatmap));
-  els.tabQuickTable.classList.toggle('active', !isHeatmap);
-  els.tabQuickTable.setAttribute('aria-selected', String(!isHeatmap));
-  els.panelHeatmap.classList.toggle('hidden', !isHeatmap);
-  els.panelQuickTable.classList.toggle('hidden', isHeatmap);
-  els.matrixScaleToggle.classList.toggle('hidden', !isHeatmap);
-  if (els.addRiskForm) els.addRiskForm.classList.toggle('hidden', !isHeatmap);
+  const validTabs = ['heatmap', 'heatmap-inv-long', 'heatmap-inv-short', 'quick-table'];
+  const nextTab = validTabs.includes(tab) ? tab : 'heatmap';
+  state.activeTab = nextTab;
+
+  if (nextTab === 'heatmap') state.contractType = 'linear';
+  else if (nextTab === 'heatmap-inv-long') state.contractType = 'inverse-long';
+  else if (nextTab === 'heatmap-inv-short') state.contractType = 'inverse-short';
+
+  const isMatrix = nextTab !== 'quick-table';
+  const tabs = [
+    [els.tabHeatmap, nextTab === 'heatmap'],
+    [els.tabInvLong, nextTab === 'heatmap-inv-long'],
+    [els.tabInvShort, nextTab === 'heatmap-inv-short'],
+    [els.tabQuickTable, nextTab === 'quick-table'],
+  ];
+  tabs.forEach(([el, active]) => {
+    if (!el) return;
+    el.classList.toggle('active', active);
+    el.setAttribute('aria-selected', String(active));
+  });
+
+  els.panelHeatmap.classList.toggle('hidden', !isMatrix);
+  els.panelQuickTable.classList.toggle('hidden', isMatrix);
+  els.matrixScaleToggle.classList.toggle('hidden', !isMatrix);
+  if (els.addRiskForm) els.addRiskForm.classList.toggle('hidden', !isMatrix);
   saveState();
 }
 
@@ -1330,9 +1347,11 @@ function bindEvents() {
     copyText(raw, label);
   });
 
-  // Tabs
-  els.tabHeatmap.addEventListener('click', () => setTab('heatmap'));
-  els.tabQuickTable.addEventListener('click', () => setTab('quick-table'));
+  // Tabs (Linear, Inverse Long, Inverse Short, Detailed)
+  els.tabHeatmap.addEventListener('click', () => { setTab('heatmap'); renderAll(); });
+  if (els.tabInvLong) els.tabInvLong.addEventListener('click', () => { setTab('heatmap-inv-long'); renderAll(); });
+  if (els.tabInvShort) els.tabInvShort.addEventListener('click', () => { setTab('heatmap-inv-short'); renderAll(); });
+  els.tabQuickTable.addEventListener('click', () => { setTab('quick-table'); renderAll(); });
 
   // Add custom risk preset (% or $ depending on matrix scale)
   if (els.addRiskForm) {

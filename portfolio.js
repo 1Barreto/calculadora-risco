@@ -852,6 +852,15 @@
     const st = app.getState();
     els.tfStopPct.value = Number(st.stopPct.toFixed(2));
     els.tfRiskUsd.value = Number(st.riskUsd.toFixed(2));
+    if (st.contractType === 'inverse-short') {
+      formSide = 'short';
+      els.tfSideShort.classList.add('active-short');
+      els.tfSideLong.classList.remove('active-long');
+    } else if (st.contractType === 'inverse-long') {
+      formSide = 'long';
+      els.tfSideLong.classList.add('active-long');
+      els.tfSideShort.classList.remove('active-short');
+    }
     els.balancePanel.classList.add('hidden');
     els.newTradePanel.classList.remove('hidden');
     updateNewTradePreview();
