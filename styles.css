@@ -467,6 +467,32 @@ input[type="number"] {
   gap: 3px;
 }
 
+.segmented-tri {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 3px;
+  gap: 2px;
+}
+
+.segmented-tri .seg-btn {
+  font-size: 10.5px;
+  padding: 5px 2px;
+  white-space: nowrap;
+}
+
+.segmented-tri .seg-btn.active[data-contract="inverse-long"] {
+  background: var(--emerald-dim);
+  color: var(--emerald);
+}
+
+.segmented-tri .seg-btn.active[data-contract="inverse-short"] {
+  background: var(--coral-dim);
+  color: var(--coral);
+}
+
 .seg-btn {
   border: none;
   background: transparent;

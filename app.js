@@ -11,6 +11,7 @@ const DEFAULT_RISK_USDS = [5, 10, 20, 30, 50, 100];
 
 const DEFAULT_STATE = {
   mode: 'risk', // 'risk' (Risco Fixo $) | 'position' (Posição Fixa $)
+  contractType: 'linear', // 'linear' | 'inverse-long' | 'inverse-short'
   currency: 'USD', // 'USD' | 'BRL'
   account: 1000,
   riskUsd: 20,
@@ -69,6 +70,7 @@ const els = {
   stopInputGroup: document.getElementById('stopInputGroup'),
   positionInputGroup: document.getElementById('positionInputGroup'),
 
+  contractHint: document.getElementById('contractHint'),
   feeInput: document.getElementById('feeInput'),
   feeRoundtripHint: document.getElementById('feeRoundtripHint'),
   resetBtn: document.getElementById('resetBtn'),
@@ -205,8 +207,17 @@ function formatStopLabel(stop) {
    ========================================================================== */
 
 function getEffectiveStopDecimal(stopPct) {
-  const roundTripFee = (state.feePerSidePct || 0) * 2;
-  return (stopPct + roundTripFee) / 100;
+  const s = stopPct / 100;
+  const f = (state.feePerSidePct || 0) / 100;
+  if (state.contractType === 'inverse-long') {
+    const denom = Math.max(0.01, 1 - s);
+    return (s / denom) + f + (f / denom);
+  }
+  if (state.contractType === 'inverse-short') {
+    const denom = 1 + s;
+    return (s / denom) + f + (f / denom);
+  }
+  return s + f * 2;
 }
 
 function calcPositionForStop(riskUsd, stopPct) {
@@ -223,9 +234,21 @@ function calcLossForPosition(positionUsd, stopPct) {
 
 function calcMaxStopForPosition(riskUsd, positionUsd) {
   if (positionUsd <= 0 || riskUsd <= 0) return 0;
-  const roundTripFee = (state.feePerSidePct || 0) * 2;
-  const grossStopPct = (riskUsd / positionUsd) * 100;
-  return Math.max(0, grossStopPct - roundTripFee);
+  const target = riskUsd / positionUsd;
+  const f = (state.feePerSidePct || 0) / 100;
+
+  if (state.contractType === 'inverse-long') {
+    const k = target - f;
+    if (k <= f) return 0;
+    return ((k - f) / (1 + k)) * 100;
+  }
+  if (state.contractType === 'inverse-short') {
+    const k = target - f;
+    if (k <= f) return 0;
+    if (k >= 1) return 100;
+    return ((k - f) / (1 - k)) * 100;
+  }
+  return Math.max(0, (target - 2 * f) * 100);
 }
 
 function getLeverageClass(lev) {
@@ -329,9 +352,21 @@ function syncInputsFromState(skipActiveEl = false) {
     btn.classList.toggle('active', Math.abs((state.feePerSidePct || 0) - fee) < 0.0001);
   });
 
-  document.querySelectorAll('.seg-btn').forEach(btn => {
+  document.querySelectorAll('.seg-btn[data-currency]').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.currency === state.currency);
   });
+
+  document.querySelectorAll('#contractToggle .seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.contract === state.contractType);
+  });
+
+  if (els.contractHint) {
+    els.contractHint.textContent = state.contractType === 'inverse-long'
+      ? 'Coin-M Long'
+      : state.contractType === 'inverse-short'
+        ? 'Coin-M Short'
+        : 'USDT';
+  }
 
   document.querySelectorAll('#matrixScaleToggle .scale-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.matrixScale === state.matrixScale);
@@ -375,11 +410,17 @@ function renderSummaryBar() {
     const feeCost = pos * (roundTripFee / 100);
     const feeNote = roundTripFee > 0 ? ` (taxa ${formatMoney(feeCost, 2)})` : '';
 
-    els.sumLabel.textContent = 'Posição';
+    const contractTag = state.contractType === 'inverse-long'
+      ? ' · Inv. Long'
+      : state.contractType === 'inverse-short'
+        ? ' · Inv. Short'
+        : '';
+
+    els.sumLabel.textContent = state.contractType === 'linear' ? 'Posição' : 'Contratos';
     els.sumValue.textContent = formatMoney(pos, 2);
     els.sumValue.dataset.copyVal = pos.toFixed(2);
     els.sumLev.textContent = `${lev.toFixed(2)}x`;
-    els.sumDetail.textContent = `Stop ${formatPct(stopPct, 2)} · Perda ${formatMoney(-riskUsd, 2)}${feeNote}`;
+    els.sumDetail.textContent = `Stop ${formatPct(stopPct, 2)} · Perda ${formatMoney(-riskUsd, 2)}${feeNote}${contractTag}`;
   } else {
     const pos = Math.max(state.fixedPosition, 1);
     const maxStop = calcMaxStopForPosition(riskUsd, pos);
@@ -1239,9 +1280,17 @@ function bindEvents() {
     });
   });
 
-  document.querySelectorAll('.seg-btn').forEach(btn => {
+  document.querySelectorAll('.seg-btn[data-currency]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.currency = btn.dataset.currency;
+      saveState();
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#contractToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.contractType = btn.dataset.contract;
       saveState();
       renderAll();
     });

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=9" />
+  <link rel="stylesheet" href="styles.css?v=10" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -123,6 +123,18 @@
 
         <div class="nav-group">
           <span class="nav-group-label">Parâmetros</span>
+          <div class="sidebar-control">
+            <div class="sidebar-control-head">
+              <span>Contrato</span>
+              <span class="sidebar-control-hint" id="contractHint">USDT</span>
+            </div>
+            <div class="segmented-tri" id="contractToggle" role="group" aria-label="Tipo de contrato">
+              <button type="button" class="seg-btn active" data-contract="linear" title="Futuros Linear (USDT)">Linear</button>
+              <button type="button" class="seg-btn" data-contract="inverse-long" title="Inverse Coin-M em Long (margem na moeda)">Inv. Long</button>
+              <button type="button" class="seg-btn" data-contract="inverse-short" title="Inverse Coin-M em Short (margem na moeda)">Inv. Short</button>
+            </div>
+          </div>
+
           <div class="sidebar-control">
             <div class="sidebar-control-head">
               <label for="feeInput">Taxa (por lado %)</label>
@@ -595,7 +607,7 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=9"></script>
-  <script src="portfolio.js?v=9"></script>
+  <script src="app.js?v=10"></script>
+  <script src="portfolio.js?v=10"></script>
 </body>
 </html>
