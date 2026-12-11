@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=12" />
+  <link rel="stylesheet" href="styles.css?v=13" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -47,10 +47,10 @@
       </div>
 
       <nav class="sidebar-nav">
-        <div class="nav-group">
+        <div class="nav-group" id="pagesNavGroup">
           <span class="nav-group-label">Páginas</span>
-          <button class="nav-item active" data-page="calculator" id="navPageCalc">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <button class="nav-item active" data-page="calculator" id="navPageCalc" title="Calculadora">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <rect x="4" y="2" width="16" height="20" rx="2" />
               <line x1="8" y1="6" x2="16" y2="6" />
               <line x1="8" y1="11" x2="8.01" y2="11" />
@@ -59,15 +59,15 @@
               <line x1="8" y1="16" x2="8.01" y2="16" />
               <line x1="12" y1="16" x2="16" y2="16" />
             </svg>
-            <span>Calculadora</span>
+            <span class="nav-label">Calculadora</span>
             <span class="nav-active-pill" aria-hidden="true"></span>
           </button>
-          <button class="nav-item" data-page="portfolio" id="navPagePortfolio">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <button class="nav-item" data-page="portfolio" id="navPagePortfolio" title="Carteira &amp; Trades">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
               <polyline points="22 7 13.5 15.5 8.5 10.5 2 17" />
               <polyline points="16 7 22 7 22 13" />
             </svg>
-            <span>Carteira &amp; Trades</span>
+            <span class="nav-label">Carteira &amp; Trades</span>
             <span class="nav-count-badge hidden" id="activeTradesBadge">0</span>
             <span class="nav-active-pill" aria-hidden="true"></span>
           </button>
@@ -601,7 +601,7 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=12"></script>
-  <script src="portfolio.js?v=12"></script>
+  <script src="app.js?v=13"></script>
+  <script src="portfolio.js?v=13"></script>
 </body>
 </html>

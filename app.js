@@ -1110,11 +1110,19 @@ function setTab(tab) {
 
 function bindEvents() {
   els.collapseSidebarBtn.addEventListener('click', () => {
-    els.appShell.classList.toggle('sidebar-collapsed');
+    const collapsed = els.appShell.classList.toggle('sidebar-collapsed');
+    els.collapseSidebarBtn.title = collapsed ? 'Expandir menu' : 'Recolher menu';
+    els.collapseSidebarBtn.setAttribute('aria-label', collapsed ? 'Expandir menu' : 'Recolher menu');
+    state.sidebarCollapsed = collapsed;
+    saveState();
   });
-  els.expandSidebarBtn.addEventListener('click', () => {
-    els.appShell.classList.remove('sidebar-collapsed');
-  });
+  if (els.expandSidebarBtn) {
+    els.expandSidebarBtn.addEventListener('click', () => {
+      els.appShell.classList.remove('sidebar-collapsed');
+      state.sidebarCollapsed = false;
+      saveState();
+    });
+  }
   els.mobileMenuBtn.addEventListener('click', () => {
     els.appShell.classList.add('mobile-open');
   });
@@ -1454,6 +1462,11 @@ window.RiskApp = {
 };
 
 // Init
+if (state.sidebarCollapsed) {
+  els.appShell.classList.add('sidebar-collapsed');
+  els.collapseSidebarBtn.title = 'Expandir menu';
+  els.collapseSidebarBtn.setAttribute('aria-label', 'Expandir menu');
+}
 updateGreeting();
 bindEvents();
 setTab(state.activeTab);
