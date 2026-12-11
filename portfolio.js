@@ -188,11 +188,6 @@
     };
   }
 
-  function syncCalculatorBalance() {
-    const m = getPortfolioMetrics();
-    app.setAccountBalance(m.currentBalance);
-  }
-
   /* ========================================================================
      Render Functions
      ======================================================================== */
@@ -789,7 +784,6 @@
       trade.closedAt = new Date().toISOString();
       trade.closeReason = after.pnlUsd > 0.005 ? 'tp' : after.pnlUsd < -0.005 ? 'stop' : 'breakeven';
       savePortfolio();
-      syncCalculatorBalance();
       renderPortfolio();
       app.showToast(`Trade ${trade.symbol} encerrado 100%! (${after.pnlUsd >= 0 ? '+' : ''}${app.formatMoney(after.pnlUsd, 2)})`);
     } else {
@@ -821,22 +815,17 @@
 
     const after = getTradeStats(trade);
     savePortfolio();
-    syncCalculatorBalance();
     renderPortfolio();
 
     const sign = after.pnlUsd > 0 ? '+' : '';
-    app.showToast(`Trade ${trade.symbol} encerrado: ${sign}${app.formatMoney(after.pnlUsd, 2)} (${after.totalR >= 0 ? '+' : ''}${after.totalR.toFixed(2)}R). Saldo atualizado!`);
+    app.showToast(`Trade ${trade.symbol} encerrado: ${sign}${app.formatMoney(after.pnlUsd, 2)} (${after.totalR >= 0 ? '+' : ''}${after.totalR.toFixed(2)}R).`);
   }
 
   function deleteTrade(tradeId) {
     const idx = pf.trades.findIndex(t => t.id === tradeId);
     if (idx === -1) return;
-    const wasClosed = pf.trades[idx].status === 'closed';
     pf.trades.splice(idx, 1);
     savePortfolio();
-    if (wasClosed) {
-      syncCalculatorBalance();
-    }
     renderPortfolio();
     app.showToast('Trade removido.');
   }
@@ -964,7 +953,6 @@
       }
       pf.initialBalance = Number(val.toFixed(2));
       savePortfolio();
-      syncCalculatorBalance();
       renderPortfolio();
       app.showToast(`Saldo inicial atualizado para ${app.formatMoney(pf.initialBalance, 2)}.`);
     });
@@ -997,7 +985,6 @@
       });
       els.bpFlowAmount.value = '';
       savePortfolio();
-      syncCalculatorBalance();
       renderPortfolio();
       app.showToast(`${flowType === 'deposit' ? 'Depósito' : 'Saque'} de ${app.formatMoney(amt, 2)} registrado!`);
     });
@@ -1038,7 +1025,6 @@
           trades: imported.trades,
         };
         savePortfolio();
-        syncCalculatorBalance();
         renderPortfolio();
         app.showToast(`Backup importado (${pf.trades.length} trades)!`);
       } catch {
