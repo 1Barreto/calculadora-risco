@@ -282,14 +282,15 @@
 
     const span = maxV - minV || 1;
     const isUp = running >= startBal;
-    const strokeColor = isUp ? '#34d399' : '#f06a73';
+    const strokeColor = isUp ? '#4CAF50' : '#9575CD';
+    const fillColor = isUp ? '#1B5E20' : '#512DA8';
     const gradId = 'eqAreaGrad';
 
     let markup = `
       <defs>
         <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stop-color="${strokeColor}" stop-opacity="0.22" />
-          <stop offset="100%" stop-color="${strokeColor}" stop-opacity="0.00" />
+          <stop offset="0%" stop-color="${fillColor}" stop-opacity="0.45" />
+          <stop offset="100%" stop-color="${fillColor}" stop-opacity="0.00" />
         </linearGradient>
       </defs>
     `;
@@ -329,7 +330,7 @@
     // Dots + X labels
     const labelStep = Math.max(1, Math.ceil(coords.length / 10));
     coords.forEach((c, i) => {
-      const dotColor = i === 0 ? '#f5b841' : (c.p.pnlUsd >= 0 ? '#34d399' : '#f06a73');
+      const dotColor = i === 0 ? '#f5b841' : (c.p.pnlUsd >= 0 ? '#4CAF50' : '#9575CD');
       markup += `<circle class="eq-dot" data-idx="${i}" cx="${c.x.toFixed(1)}" cy="${c.y.toFixed(1)}" r="4.5" fill="${dotColor}" stroke="#11131a" stroke-width="1.8" style="cursor:pointer" />`;
       if (i === 0 || i === coords.length - 1 || i % labelStep === 0) {
         markup += `<text x="${c.x.toFixed(1)}" y="${H - 8}" text-anchor="middle" fill="#6b7280" font-size="11">${c.p.label}</text>`;

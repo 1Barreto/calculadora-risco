@@ -19,11 +19,13 @@
   --text-secondary: #8c92a4;
   --text-muted: #5a6073;
 
-  --emerald: #34d399;
-  --emerald-dim: rgba(52, 211, 153, 0.14);
+  --emerald: #4CAF50;
+  --emerald-solid: #1B5E20;
+  --emerald-dim: rgba(27, 94, 32, 0.38);
 
-  --coral: #f06a73;
-  --coral-dim: rgba(240, 106, 115, 0.14);
+  --coral: #9575CD;
+  --coral-solid: #512DA8;
+  --coral-dim: rgba(81, 45, 168, 0.36);
 
   --amber: #f5b841;
   --amber-dim: rgba(245, 184, 65, 0.14);
@@ -60,7 +62,7 @@ html, body {
 }
 
 ::selection {
-  background: rgba(52, 211, 153, 0.25);
+  background: rgba(46, 125, 50, 0.25);
   color: #ffffff;
 }
 
@@ -202,8 +204,8 @@ input[type="number"] {
 }
 
 .app-shell.sidebar-collapsed #pagesNavGroup .nav-item.active {
-  background: rgba(52, 211, 153, 0.10);
-  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(46, 125, 50, 0.10);
+  border-color: rgba(46, 125, 50, 0.35);
   color: var(--emerald);
 }
 
@@ -217,8 +219,8 @@ input[type="number"] {
   padding: 0 3px;
   font-size: 9.5px;
   line-height: 1;
-  background: var(--emerald);
-  color: #08120e;
+  background: var(--emerald-solid);
+  color: #ffffff;
   border: 1.5px solid var(--bg-sidebar);
 }
 
@@ -399,8 +401,8 @@ input[type="number"] {
 }
 
 .preset-row.active {
-  background: rgba(52, 211, 153, 0.08);
-  border-color: rgba(52, 211, 153, 0.25);
+  background: rgba(46, 125, 50, 0.08);
+  border-color: rgba(46, 125, 50, 0.25);
   color: var(--text-primary);
 }
 
@@ -457,7 +459,7 @@ input[type="number"] {
 }
 
 .mini-input-wrap:focus-within {
-  border-color: rgba(52, 211, 153, 0.55);
+  border-color: rgba(46, 125, 50, 0.55);
 }
 
 .mini-input-wrap input {
@@ -514,7 +516,7 @@ input[type="number"] {
 
 .micro-chip.active .micro-chip-val {
   color: var(--emerald);
-  background: rgba(52, 211, 153, 0.14);
+  background: rgba(46, 125, 50, 0.14);
 }
 
 .micro-chip:hover {
@@ -524,7 +526,7 @@ input[type="number"] {
 
 .micro-chip.active {
   background: var(--emerald-dim);
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: rgba(46, 125, 50, 0.35);
   color: var(--emerald);
 }
 
@@ -780,7 +782,7 @@ input[type="number"] {
 
 .chip.active {
   background: var(--emerald-dim);
-  border-color: rgba(52, 211, 153, 0.35);
+  border-color: rgba(46, 125, 50, 0.35);
   color: var(--emerald);
 }
 
@@ -801,8 +803,8 @@ input[type="number"] {
 }
 
 .input-box:focus-within {
-  border-color: rgba(52, 211, 153, 0.6);
-  box-shadow: 0 0 0 3px rgba(52, 211, 153, 0.10);
+  border-color: rgba(46, 125, 50, 0.6);
+  box-shadow: 0 0 0 3px rgba(46, 125, 50, 0.10);
 }
 
 .input-box-grow {
@@ -875,7 +877,7 @@ input[type="number"] {
 .kpi-hero {
   background:
     radial-gradient(ellipse 75% 65% at 10% 105%, rgba(234, 179, 8, 0.11), transparent 65%),
-    radial-gradient(ellipse 60% 55% at 95% 0%, rgba(52, 211, 153, 0.06), transparent 60%),
+    radial-gradient(ellipse 60% 55% at 95% 0%, rgba(46, 125, 50, 0.06), transparent 60%),
     var(--bg-card);
   border-color: rgba(255, 255, 255, 0.09);
 }
@@ -918,8 +920,8 @@ input[type="number"] {
 }
 
 .copy-pill:hover {
-  background: rgba(52, 211, 153, 0.14);
-  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(46, 125, 50, 0.14);
+  border-color: rgba(46, 125, 50, 0.35);
   color: var(--emerald);
 }
 
@@ -1080,14 +1082,14 @@ input[type="number"] {
 
 .tab-btn.tab-inv-long.active {
   color: var(--emerald);
-  background: rgba(52, 211, 153, 0.10);
-  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(46, 125, 50, 0.10);
+  border-color: rgba(46, 125, 50, 0.35);
 }
 
 .tab-btn.tab-inv-short.active {
   color: var(--coral);
-  background: rgba(240, 106, 115, 0.10);
-  border-color: rgba(240, 106, 115, 0.35);
+  background: rgba(81, 45, 168, 0.10);
+  border-color: rgba(81, 45, 168, 0.35);
 }
 
 .table-actions {
@@ -1148,7 +1150,7 @@ input[type="number"] {
 }
 
 .add-stop-form input:focus {
-  border-color: rgba(52, 211, 153, 0.55);
+  border-color: rgba(46, 125, 50, 0.55);
 }
 
 .add-stop-btn {
@@ -1343,7 +1345,7 @@ input[type="number"] {
   width: 56px;
   height: 24px;
   background: var(--bg-input);
-  border: 1px solid rgba(52, 211, 153, 0.65);
+  border: 1px solid rgba(46, 125, 50, 0.65);
   border-radius: 6px;
   color: var(--text-primary);
   font-size: 12px;
@@ -1355,7 +1357,7 @@ input[type="number"] {
 
 .heatmap-table th.col-active {
   color: var(--emerald);
-  background: rgba(52, 211, 153, 0.10);
+  background: rgba(46, 125, 50, 0.10);
   box-shadow: inset 0 -2px 0 var(--emerald);
 }
 
@@ -1461,7 +1463,7 @@ input[type="number"] {
   width: 68px;
   height: 24px;
   background: var(--bg-input);
-  border: 1px solid rgba(52, 211, 153, 0.65);
+  border: 1px solid rgba(46, 125, 50, 0.65);
   border-radius: 6px;
   color: var(--text-primary);
   font-size: 12px;
@@ -1529,7 +1531,7 @@ input[type="number"] {
 }
 
 .hm-lev.lev-high-txt {
-  color: #ff8a92;
+  color: #B39DDB;
 }
 
 /* Spot 1x Column */
@@ -1544,13 +1546,13 @@ input[type="number"] {
 
 /* Active Row, Active Column & Crosshair Highlight */
 .heatmap-table tbody tr.hm-row-current td.hm-label-cell {
-  background: rgba(52, 211, 153, 0.08);
+  background: rgba(46, 125, 50, 0.08);
   box-shadow: inset 3px 0 0 var(--emerald);
 }
 
 .heatmap-table tbody tr.hm-row-current .hm-pct-pill {
-  background: rgba(52, 211, 153, 0.16);
-  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(46, 125, 50, 0.16);
+  border-color: rgba(46, 125, 50, 0.35);
   color: var(--emerald);
 }
 
@@ -1559,13 +1561,13 @@ input[type="number"] {
 }
 
 .heatmap-table td.hm-col-current {
-  box-shadow: inset 1px 0 0 rgba(52, 211, 153, 0.25), inset -1px 0 0 rgba(52, 211, 153, 0.25);
+  box-shadow: inset 1px 0 0 rgba(46, 125, 50, 0.25), inset -1px 0 0 rgba(46, 125, 50, 0.25);
   filter: brightness(1.12);
 }
 
 /* Exact Intersection Target (Active Risk × Active Stop) */
 .heatmap-table td.hm-target-cell {
-  box-shadow: inset 0 0 0 2px var(--emerald), 0 0 18px rgba(52, 211, 153, 0.22);
+  box-shadow: inset 0 0 0 2px var(--emerald), 0 0 18px rgba(46, 125, 50, 0.22);
   filter: brightness(1.28) !important;
   z-index: 2;
 }
@@ -1596,11 +1598,11 @@ input[type="number"] {
 /* Copy Pulse Feedback */
 @keyframes cellCopiedFlash {
   0% {
-    box-shadow: inset 0 0 0 2px var(--emerald), 0 0 0 0 rgba(52, 211, 153, 0.45);
-    background-color: rgba(52, 211, 153, 0.38);
+    box-shadow: inset 0 0 0 2px var(--emerald), 0 0 0 0 rgba(46, 125, 50, 0.45);
+    background-color: rgba(46, 125, 50, 0.38);
   }
   100% {
-    box-shadow: inset 0 0 0 2px var(--emerald), 0 0 0 6px rgba(52, 211, 153, 0);
+    box-shadow: inset 0 0 0 2px var(--emerald), 0 0 0 6px rgba(46, 125, 50, 0);
   }
 }
 
@@ -1648,7 +1650,7 @@ input[type="number"] {
 }
 
 .data-table tbody tr.row-selected {
-  background: rgba(52, 211, 153, 0.07);
+  background: rgba(46, 125, 50, 0.07);
 }
 
 .data-table td {
@@ -1679,7 +1681,7 @@ input[type="number"] {
   padding: 4px 10px;
   border-radius: 7px;
   border: 1px solid transparent;
-  background: rgba(52, 211, 153, 0.09);
+  background: rgba(46, 125, 50, 0.09);
   color: var(--emerald);
   font-weight: 600;
   font-size: 13.5px;
@@ -1688,8 +1690,8 @@ input[type="number"] {
 }
 
 .pos-copy-btn:hover {
-  background: rgba(52, 211, 153, 0.18);
-  border-color: rgba(52, 211, 153, 0.35);
+  background: rgba(46, 125, 50, 0.18);
+  border-color: rgba(46, 125, 50, 0.35);
 }
 
 .lev-badge {
@@ -1741,7 +1743,7 @@ input[type="number"] {
   bottom: 22px;
   right: 22px;
   background: #191d28;
-  border: 1px solid rgba(52, 211, 153, 0.45);
+  border: 1px solid rgba(46, 125, 50, 0.45);
   color: var(--text-primary);
   padding: 10px 16px;
   border-radius: 10px;
@@ -1859,14 +1861,14 @@ input[type="number"] {
 }
 
 .log-trade-pill {
-  border-color: rgba(52, 211, 153, 0.30);
-  background: rgba(52, 211, 153, 0.10);
+  border-color: rgba(46, 125, 50, 0.30);
+  background: rgba(46, 125, 50, 0.10);
   color: var(--emerald);
 }
 
 .log-trade-pill:hover {
-  background: rgba(52, 211, 153, 0.20);
-  border-color: rgba(52, 211, 153, 0.50);
+  background: rgba(46, 125, 50, 0.20);
+  border-color: rgba(46, 125, 50, 0.50);
 }
 
 /* Top Stats Strip & Actions */
@@ -1948,8 +1950,8 @@ input[type="number"] {
   height: 36px;
   padding: 0 14px;
   border-radius: 9px;
-  border: 1px solid rgba(52, 211, 153, 0.45);
-  background: rgba(52, 211, 153, 0.16);
+  border: 1px solid rgba(46, 125, 50, 0.45);
+  background: rgba(46, 125, 50, 0.16);
   color: var(--emerald);
   font-size: 12.5px;
   font-weight: 600;
@@ -1959,8 +1961,8 @@ input[type="number"] {
 }
 
 .btn-primary:hover {
-  background: rgba(52, 211, 153, 0.25);
-  border-color: rgba(52, 211, 153, 0.65);
+  background: rgba(46, 125, 50, 0.25);
+  border-color: rgba(46, 125, 50, 0.65);
   color: #ffffff;
 }
 
@@ -2255,9 +2257,9 @@ input[type="number"] {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  border-color: rgba(52, 211, 153, 0.18);
+  border-color: rgba(46, 125, 50, 0.18);
   background:
-    radial-gradient(ellipse 65% 55% at 0% 0%, rgba(52, 211, 153, 0.055), transparent 60%),
+    radial-gradient(ellipse 65% 55% at 0% 0%, rgba(46, 125, 50, 0.055), transparent 60%),
     var(--bg-card);
 }
 
@@ -2331,8 +2333,8 @@ input[type="number"] {
 }
 
 .tc-edit-chip:hover {
-  border-color: rgba(52, 211, 153, 0.50);
-  background: rgba(52, 211, 153, 0.08);
+  border-color: rgba(46, 125, 50, 0.50);
+  background: rgba(46, 125, 50, 0.08);
   color: var(--text-primary);
 }
 
@@ -2340,7 +2342,7 @@ input[type="number"] {
   width: 68px;
   height: 24px;
   background: var(--bg-input);
-  border: 1px solid rgba(52, 211, 153, 0.65);
+  border: 1px solid rgba(46, 125, 50, 0.65);
   border-radius: 6px;
   color: var(--text-primary);
   font-size: 12px;
@@ -2395,8 +2397,8 @@ input[type="number"] {
   gap: 6px;
   padding: 3px 8px;
   border-radius: 7px;
-  background: rgba(52, 211, 153, 0.10);
-  border: 1px solid rgba(52, 211, 153, 0.25);
+  background: rgba(46, 125, 50, 0.10);
+  border: 1px solid rgba(46, 125, 50, 0.25);
   color: var(--emerald);
   font-size: 11.5px;
   font-weight: 600;
@@ -2404,8 +2406,8 @@ input[type="number"] {
 }
 
 .tp-chip.neg {
-  background: rgba(240, 106, 115, 0.10);
-  border-color: rgba(240, 106, 115, 0.28);
+  background: rgba(81, 45, 168, 0.10);
+  border-color: rgba(81, 45, 168, 0.28);
   color: var(--coral);
 }
 
@@ -2483,8 +2485,8 @@ input[type="number"] {
   height: 32px;
   padding: 0 11px;
   border-radius: 7px;
-  border: 1px solid rgba(52, 211, 153, 0.35);
-  background: rgba(52, 211, 153, 0.12);
+  border: 1px solid rgba(46, 125, 50, 0.35);
+  background: rgba(46, 125, 50, 0.12);
   color: var(--emerald);
   font-size: 11.5px;
   font-weight: 600;
@@ -2494,7 +2496,7 @@ input[type="number"] {
 }
 
 .tc-add-tp-btn:hover {
-  background: rgba(52, 211, 153, 0.22);
+  background: rgba(46, 125, 50, 0.22);
   color: #ffffff;
 }
 
@@ -2525,7 +2527,7 @@ input[type="number"] {
 
 .tc-close-btn.close-tp:hover {
   background: var(--emerald-dim);
-  border-color: rgba(52, 211, 153, 0.45);
+  border-color: rgba(46, 125, 50, 0.45);
   color: var(--emerald);
 }
 
@@ -2536,13 +2538,13 @@ input[type="number"] {
 }
 
 .tc-close-btn.close-stop {
-  border-color: rgba(240, 106, 115, 0.28);
+  border-color: rgba(81, 45, 168, 0.28);
   color: var(--coral);
 }
 
 .tc-close-btn.close-stop:hover {
   background: var(--coral-dim);
-  border-color: rgba(240, 106, 115, 0.55);
+  border-color: rgba(81, 45, 168, 0.55);
 }
 
 .tc-note {

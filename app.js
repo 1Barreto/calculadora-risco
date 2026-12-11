@@ -512,13 +512,13 @@ function renderHeatmap() {
   const rows = getMatrixRows(account);
 
   const rowPalettes = [
-    { dot: '#34d399', rgb: '22, 130, 78' },
+    { dot: '#4CAF50', rgb: '27, 94, 32' },
     { dot: '#38bdf8', rgb: '37, 99, 155' },
-    { dot: '#a78bfa', rgb: '109, 70, 180' },
+    { dot: '#26A69A', rgb: '0, 105, 92' },
     { dot: '#f5b841', rgb: '161, 98, 7' },
-    { dot: '#f472b6', rgb: '170, 58, 102' },
-    { dot: '#f06a73', rgb: '185, 56, 74' },
-    { dot: '#fb923c', rgb: '180, 83, 25' },
+    { dot: '#9575CD', rgb: '81, 45, 168' },
+    { dot: '#B39DDB', rgb: '103, 58, 183' },
+    { dot: '#7E57C2', rgb: '69, 39, 160' },
   ];
 
   const hasTemp = isTempStop();
