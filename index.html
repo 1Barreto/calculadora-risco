@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=15" />
+  <link rel="stylesheet" href="styles.css?v=16" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -151,6 +151,18 @@
             <div class="segmented-mini" role="group" aria-label="Selecionar moeda">
               <button type="button" class="seg-btn active" data-currency="USD">USD ($)</button>
               <button type="button" class="seg-btn" data-currency="BRL">BRL (R$)</button>
+            </div>
+          </div>
+
+          <div class="sidebar-control">
+            <div class="sidebar-control-head">
+              <span>Tema</span>
+              <span class="sidebar-control-hint" id="themeHint">Obsidian</span>
+            </div>
+            <div class="segmented-tri" id="themeToggle" role="group" aria-label="Selecionar tema de cores">
+              <button type="button" class="seg-btn active" data-theme="obsidian" title="Obsidian Violet">Obsidian</button>
+              <button type="button" class="seg-btn" data-theme="carbon" title="Carbon Emerald">Carbon</button>
+              <button type="button" class="seg-btn" data-theme="minimal" title="Midnight Minimal (só verde e roxo)">Minimal</button>
             </div>
           </div>
         </div>
@@ -601,7 +613,7 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=15"></script>
-  <script src="portfolio.js?v=15"></script>
+  <script src="app.js?v=16"></script>
+  <script src="portfolio.js?v=16"></script>
 </body>
 </html>

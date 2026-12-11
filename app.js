@@ -13,6 +13,7 @@ const DEFAULT_STATE = {
   mode: 'risk', // 'risk' (Risco Fixo $) | 'position' (Posição Fixa $)
   contractType: 'linear', // 'linear' | 'inverse-long' | 'inverse-short'
   currency: 'USD', // 'USD' | 'BRL'
+  theme: 'obsidian', // 'obsidian' | 'carbon' | 'minimal'
   account: 1000,
   riskUsd: 20,
   stopPct: 0.5,
@@ -71,6 +72,7 @@ const els = {
   positionInputGroup: document.getElementById('positionInputGroup'),
 
   contractHint: document.getElementById('contractHint'),
+  themeHint: document.getElementById('themeHint'),
   feeInput: document.getElementById('feeInput'),
   feeRoundtripHint: document.getElementById('feeRoundtripHint'),
   resetBtn: document.getElementById('resetBtn'),
@@ -358,6 +360,16 @@ function syncInputsFromState(skipActiveEl = false) {
     btn.classList.toggle('active', btn.dataset.currency === state.currency);
   });
 
+  const activeTheme = ['obsidian', 'carbon', 'minimal'].includes(state.theme) ? state.theme : 'obsidian';
+  document.documentElement.dataset.theme = activeTheme;
+  document.querySelectorAll('#themeToggle .seg-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.theme === activeTheme);
+  });
+  if (els.themeHint) {
+    const names = { obsidian: 'Obsidian Violet', carbon: 'Carbon Emerald', minimal: 'Midnight Minimal' };
+    els.themeHint.textContent = names[activeTheme] || 'Obsidian';
+  }
+
   document.querySelectorAll('#contractToggle .seg-btn').forEach(btn => {
     btn.classList.toggle('active', btn.dataset.contract === state.contractType);
   });
@@ -511,15 +523,33 @@ function renderHeatmap() {
   const account = Math.max(state.account, 0.01);
   const rows = getMatrixRows(account);
 
-  const rowPalettes = [
-    { dot: '#4CAF50', rgb: '27, 94, 32' },
-    { dot: '#38bdf8', rgb: '37, 99, 155' },
-    { dot: '#26A69A', rgb: '0, 105, 92' },
-    { dot: '#f5b841', rgb: '161, 98, 7' },
-    { dot: '#9575CD', rgb: '81, 45, 168' },
-    { dot: '#B39DDB', rgb: '103, 58, 183' },
-    { dot: '#7E57C2', rgb: '69, 39, 160' },
-  ];
+  const themePalettes = {
+    obsidian: [
+      { dot: '#4CAF50', rgb: '27, 94, 32' },
+      { dot: '#26A69A', rgb: '0, 105, 92' },
+      { dot: '#29B6F6', rgb: '21, 101, 192' },
+      { dot: '#7E57C2', rgb: '69, 39, 160' },
+      { dot: '#9575CD', rgb: '81, 45, 168' },
+      { dot: '#BA68C8', rgb: '106, 27, 154' },
+    ],
+    carbon: [
+      { dot: '#4CAF50', rgb: '27, 94, 32' },
+      { dot: '#66BB6A', rgb: '46, 125, 50' },
+      { dot: '#26A69A', rgb: '0, 105, 92' },
+      { dot: '#78909C', rgb: '55, 71, 79' },
+      { dot: '#9575CD', rgb: '81, 45, 168' },
+      { dot: '#7E57C2', rgb: '69, 39, 160' },
+    ],
+    minimal: [
+      { dot: '#4CAF50', rgb: '27, 94, 32' },
+      { dot: '#4CAF50', rgb: '27, 94, 32' },
+      { dot: '#8A8E9E', rgb: '42, 46, 63' },
+      { dot: '#8A8E9E', rgb: '42, 46, 63' },
+      { dot: '#9575CD', rgb: '81, 45, 168' },
+      { dot: '#9575CD', rgb: '81, 45, 168' },
+    ],
+  };
+  const rowPalettes = themePalettes[state.theme] || themePalettes.obsidian;
 
   const hasTemp = isTempStop();
   const displayCols = [
@@ -1308,6 +1338,14 @@ function bindEvents() {
   document.querySelectorAll('.seg-btn[data-currency]').forEach(btn => {
     btn.addEventListener('click', () => {
       state.currency = btn.dataset.currency;
+      saveState();
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('#themeToggle .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.theme = btn.dataset.theme;
       saveState();
       renderAll();
     });
