@@ -2675,3 +2675,210 @@ input[type="number"] {
     grid-column: span 1;
   }
 }
+
+/* ==========================================================================
+   Planned Take Profits Checklist (New Trade Form + Active Trade Cards)
+   ========================================================================== */
+
+.tf-field-plan {
+  grid-column: 1 / -1;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  gap: 8px;
+}
+
+.tf-plan-rows {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tf-plan-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--bg-card);
+  border: 1px solid var(--border-default);
+  border-radius: 8px;
+  padding: 5px 8px;
+}
+
+.tf-plan-tag {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  min-width: 26px;
+}
+
+.tf-plan-row input {
+  width: 50px;
+  height: 26px;
+  background: var(--bg-input);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  color: var(--text-primary);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-align: center;
+  outline: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.tf-plan-row input:focus {
+  border-color: var(--emerald);
+}
+
+.tf-plan-unit {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.tf-plan-add-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.tf-plan-sum {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tf-plan-sum.ok { color: var(--emerald); }
+.tf-plan-sum.over { color: var(--coral); }
+
+/* Active Trade TP Checklist */
+.tc-tp-checklist {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.tp-check-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  border: 1px dashed rgba(255, 255, 255, 0.13);
+  background: rgba(255, 255, 255, 0.02);
+  transition: all 0.15s ease;
+}
+
+.tp-check-row:hover {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.tp-check-row.is-hit {
+  border-style: solid;
+  border-color: rgba(76, 175, 80, 0.42);
+  background: var(--emerald-dim);
+}
+
+.tp-check-row.is-hit.is-neg {
+  border-color: rgba(149, 117, 205, 0.45);
+  background: var(--coral-dim);
+}
+
+.tp-check-toggle {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  border: none;
+  background: transparent;
+  padding: 0;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text-secondary);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.tp-check-box {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--bg-input);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  color: transparent;
+  transition: all 0.15s ease;
+}
+
+.tp-check-row.is-hit .tp-check-box {
+  border-color: var(--emerald);
+  background: var(--emerald-solid);
+  color: #ffffff;
+}
+
+.tp-check-row.is-hit.is-neg .tp-check-box {
+  border-color: var(--coral);
+  background: var(--coral-solid);
+  color: #ffffff;
+}
+
+.tp-check-title {
+  color: var(--text-primary);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-check-status {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--text-muted);
+}
+
+.tp-check-row.is-hit .tp-check-status {
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
+.tp-check-usd {
+  margin-left: auto;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.tp-check-row.is-hit .tp-check-usd {
+  color: var(--emerald);
+}
+
+.tp-check-row.is-hit.is-neg .tp-check-usd {
+  color: var(--coral);
+}
+
+.tc-plan-tp-btn {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: 7px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-pill);
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.14s ease;
+}
+
+.tc-plan-tp-btn:hover {
+  background: var(--bg-pill-hover);
+  color: var(--text-primary);
+  border-color: var(--border-strong);
+}

@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=16" />
+  <link rel="stylesheet" href="styles.css?v=17" />
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -509,6 +509,23 @@
                 </div>
               </div>
 
+              <div class="tf-field tf-field-plan">
+                <div class="tf-label-row">
+                  <label>Plano de Take Profits (pré-setados)</label>
+                  <div class="quick-chips" id="tpTemplateChips">
+                    <button type="button" class="chip" data-tp-tpl="50:1,50:2">50% 1R · 50% 2R</button>
+                    <button type="button" class="chip" data-tp-tpl="50:1,25:2,25:3">50% 1R · 25% 2R · 25% 3R</button>
+                    <button type="button" class="chip" data-tp-tpl="100:2">100% 2R</button>
+                    <button type="button" class="chip" data-tp-tpl="">Limpar</button>
+                  </div>
+                </div>
+                <div class="tf-plan-rows" id="tfPlanRows"></div>
+                <div class="tf-plan-add-row">
+                  <button type="button" class="chip" id="tfAddPlanRowBtn">+ Adicionar TP ao plano</button>
+                  <span class="tf-plan-sum" id="tfPlanSum">0% planejado</span>
+                </div>
+              </div>
+
               <div class="tf-submit-row">
                 <span class="tf-preview" id="tfPositionPreview">Posição est.: $4,000.00</span>
                 <button type="submit" class="btn-primary">Abrir Trade</button>
@@ -613,7 +630,7 @@
   <!-- Toast notification -->
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-  <script src="app.js?v=16"></script>
-  <script src="portfolio.js?v=16"></script>
+  <script src="app.js?v=17"></script>
+  <script src="portfolio.js?v=17"></script>
 </body>
 </html>

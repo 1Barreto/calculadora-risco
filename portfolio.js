@@ -35,6 +35,9 @@
     tfStopPct: document.getElementById('tfStopPct'),
     tfRiskUsd: document.getElementById('tfRiskUsd'),
     tfNote: document.getElementById('tfNote'),
+    tfPlanRows: document.getElementById('tfPlanRows'),
+    tfAddPlanRowBtn: document.getElementById('tfAddPlanRowBtn'),
+    tfPlanSum: document.getElementById('tfPlanSum'),
     tfPositionPreview: document.getElementById('tfPositionPreview'),
 
     toggleBalancePanelBtn: document.getElementById('toggleBalancePanelBtn'),
@@ -67,6 +70,7 @@
   let formSide = 'long';
   let flowType = 'deposit';
   let selectedSetupFilter = 'ALL';
+  let draftTpPlan = [];
 
   let pf = loadPortfolio();
 
@@ -86,6 +90,9 @@
             : calcAccount,
           cashflows: Array.isArray(parsed.cashflows) ? parsed.cashflows : [],
           trades: Array.isArray(parsed.trades) ? parsed.trades : [],
+          defaultTpPlan: Array.isArray(parsed.defaultTpPlan)
+            ? parsed.defaultTpPlan
+            : [{ pctClosed: 50, rMultiple: 1 }, { pctClosed: 50, rMultiple: 2 }],
         };
       }
     } catch {
@@ -95,6 +102,7 @@
       initialBalance: calcAccount,
       cashflows: [],
       trades: [],
+      defaultTpPlan: [{ pctClosed: 50, rMultiple: 1 }, { pctClosed: 50, rMultiple: 2 }],
     };
   }
 
@@ -127,9 +135,10 @@
 
   function getTradeStats(trade) {
     const tps = Array.isArray(trade.tps) ? trade.tps : [];
-    const closedPct = Math.min(100, tps.reduce((acc, t) => acc + (Number(t.pctClosed) || 0), 0));
+    const hitTps = tps.filter(t => t.hit !== false);
+    const closedPct = Math.min(100, hitTps.reduce((acc, t) => acc + (Number(t.pctClosed) || 0), 0));
     const remainingPct = Math.max(0, Number((100 - closedPct).toFixed(2)));
-    const pnlUsd = tps.reduce((acc, t) => acc + (Number(t.pnlUsd) || 0), 0);
+    const pnlUsd = hitTps.reduce((acc, t) => acc + (Number(t.pnlUsd) || 0), 0);
     const totalR = trade.riskUsd > 0 ? pnlUsd / trade.riskUsd : 0;
     return { closedPct, remainingPct, pnlUsd, totalR };
   }
@@ -388,14 +397,24 @@
       const rSign = s.totalR > 0 ? '+' : '';
 
       const tpChipsHtml = tps.length > 0
-        ? `<div class="tc-tps-list">${tps.map((tp, idx) => {
+        ? `<div class="tc-tp-checklist">${tps.map((tp, idx) => {
+            const isHit = tp.hit !== false;
             const neg = tp.pnlUsd < 0;
-            const sign = tp.pnlUsd > 0 ? '+' : '';
+            const sign = tp.pnlUsd >= 0 ? '+' : '';
             return `
-              <span class="tp-chip ${neg ? 'neg' : ''}">
-                TP${idx + 1}: ${Number(tp.pctClosed.toFixed(0))}% @ ${Number(tp.rMultiple.toFixed(2))}R (${sign}${app.formatMoney(tp.pnlUsd, 2)})
-                <button type="button" class="tp-chip-del" data-del-tp="${t.id}:${tp.id}" title="Remover parcial">×</button>
-              </span>
+              <div class="tp-check-row ${isHit ? 'is-hit' : ''} ${neg ? 'is-neg' : ''}">
+                <button type="button" class="tp-check-toggle" data-toggle-tp="${t.id}:${tp.id}" title="${isHit ? 'Clique para desmarcar este TP' : 'Clique para marcar que bateu este TP'}">
+                  <span class="tp-check-box" aria-hidden="true">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                      <polyline points="20 6 9 17 4 12" />
+                    </svg>
+                  </span>
+                  <span class="tp-check-title">TP${idx + 1}: ${Number(tp.pctClosed.toFixed(0))}% @ ${Number(tp.rMultiple.toFixed(2))}R</span>
+                  <span class="tp-check-status">${isHit ? 'Bateu' : 'Pré-setado'}</span>
+                  <span class="tp-check-usd">${sign}${app.formatMoney(tp.pnlUsd, 2)}</span>
+                </button>
+                <button type="button" class="tp-chip-del" data-del-tp="${t.id}:${tp.id}" title="Remover TP">×</button>
+              </div>
             `;
           }).join('')}</div>`
         : '';
@@ -464,7 +483,8 @@
                 <span>R</span>
               </div>
               <span class="tc-tp-preview">+${app.formatMoney(previewUsd, 2)}</span>
-              <button type="button" class="tc-add-tp-btn" data-add-tp="${t.id}">+ Take Profit</button>
+              <button type="button" class="tc-plan-tp-btn" data-plan-tp="${t.id}" title="Adicionar à lista de TPs pré-setados (sem marcar ainda)">+ Pré-setar</button>
+              <button type="button" class="tc-add-tp-btn" data-add-tp="${t.id}" title="Registrar que já bateu este TP">+ Já bateu</button>
             </div>
           </div>
 
@@ -518,13 +538,30 @@
       });
     });
 
+    els.activeTradesList.querySelectorAll('[data-plan-tp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.planTp;
+        const box = els.activeTradesList.querySelector(`[data-tp-box="${id}"]`);
+        const pct = parseFloat(box.querySelector('.tp-pct-input').value);
+        const r = parseFloat(box.querySelector('.tp-r-input').value);
+        addTakeProfit(id, pct, r, false);
+      });
+    });
+
     els.activeTradesList.querySelectorAll('[data-add-tp]').forEach(btn => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.addTp;
         const box = els.activeTradesList.querySelector(`[data-tp-box="${id}"]`);
         const pct = parseFloat(box.querySelector('.tp-pct-input').value);
         const r = parseFloat(box.querySelector('.tp-r-input').value);
-        addTakeProfit(id, pct, r);
+        addTakeProfit(id, pct, r, true);
+      });
+    });
+
+    els.activeTradesList.querySelectorAll('[data-toggle-tp]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const [tradeId, tpId] = btn.dataset.toggleTp.split(':');
+        toggleTakeProfitHit(tradeId, tpId);
       });
     });
 
@@ -756,12 +793,12 @@
      Actions (Open, Add TP, Close, Delete, Cashflow, Backup)
      ======================================================================== */
 
-  function addTakeProfit(tradeId, pctClosed, rMultiple) {
+  function addTakeProfit(tradeId, pctClosed, rMultiple, hit = true) {
     const trade = pf.trades.find(t => t.id === tradeId);
     if (!trade || trade.status !== 'active') return;
     const s = getTradeStats(trade);
     if (!Number.isFinite(pctClosed) || pctClosed <= 0) {
-      app.showToast('Informe a % da posição fechada.');
+      app.showToast('Informe a % da posição.');
       return;
     }
     if (!Number.isFinite(rMultiple)) {
@@ -769,18 +806,27 @@
       return;
     }
 
-    const clampedPct = Math.min(s.remainingPct, pctClosed);
+    const clampedPct = hit ? Math.min(s.remainingPct, pctClosed) : Math.min(100, pctClosed);
     const pnlUsd = Number((trade.riskUsd * rMultiple * (clampedPct / 100)).toFixed(2));
     trade.tps.push({
       id: uid(),
       pctClosed: clampedPct,
       rMultiple,
       pnlUsd,
+      hit,
       at: new Date().toISOString(),
     });
 
+    if (!hit) {
+      savePortfolio();
+      renderPortfolio();
+      app.showToast(`TP pré-setado: ${Number(clampedPct.toFixed(0))}% @ ${rMultiple}R.`);
+      return;
+    }
+
     const after = getTradeStats(trade);
     if (after.remainingPct <= 0.05) {
+      trade.tps = trade.tps.filter(tp => tp.hit !== false);
       trade.status = 'closed';
       trade.closedAt = new Date().toISOString();
       trade.closeReason = after.pnlUsd > 0.005 ? 'tp' : after.pnlUsd < -0.005 ? 'stop' : 'breakeven';
@@ -794,9 +840,54 @@
     }
   }
 
+  function toggleTakeProfitHit(tradeId, tpId) {
+    const trade = pf.trades.find(t => t.id === tradeId);
+    if (!trade || trade.status !== 'active') return;
+    const tp = (trade.tps || []).find(item => item.id === tpId);
+    if (!tp) return;
+
+    const currentlyHit = tp.hit !== false;
+    if (currentlyHit) {
+      tp.hit = false;
+      savePortfolio();
+      renderPortfolio();
+      return;
+    }
+
+    const s = getTradeStats(trade);
+    if (s.remainingPct <= 0.01) {
+      app.showToast('Posição já está 100% fechada.');
+      return;
+    }
+    if (tp.pctClosed > s.remainingPct) {
+      tp.pctClosed = s.remainingPct;
+    }
+    tp.pnlUsd = Number((trade.riskUsd * tp.rMultiple * (tp.pctClosed / 100)).toFixed(2));
+    tp.hit = true;
+    tp.at = new Date().toISOString();
+
+    const after = getTradeStats(trade);
+    if (after.remainingPct <= 0.05) {
+      trade.tps = trade.tps.filter(item => item.hit !== false);
+      trade.status = 'closed';
+      trade.closedAt = new Date().toISOString();
+      trade.closeReason = after.pnlUsd > 0.005 ? 'tp' : after.pnlUsd < -0.005 ? 'stop' : 'breakeven';
+      savePortfolio();
+      renderPortfolio();
+      app.showToast(`Trade ${trade.symbol} 100% realizado! (${after.pnlUsd >= 0 ? '+' : ''}${app.formatMoney(after.pnlUsd, 2)})`);
+    } else {
+      savePortfolio();
+      renderPortfolio();
+      app.showToast(`TP marcado: ${Number(tp.pctClosed.toFixed(0))}% @ ${tp.rMultiple}R (${tp.pnlUsd >= 0 ? '+' : ''}${app.formatMoney(tp.pnlUsd, 2)})`);
+    }
+  }
+
   function closeTradeWithExit(tradeId, remainingPct, rMultiple, reason) {
     const trade = pf.trades.find(t => t.id === tradeId);
     if (!trade || trade.status !== 'active') return;
+
+    // Remove unhit planned TPs before closing
+    trade.tps = (trade.tps || []).filter(tp => tp.hit !== false);
 
     if (remainingPct > 0.01) {
       const pnlUsd = Number((trade.riskUsd * rMultiple * (remainingPct / 100)).toFixed(2));
@@ -805,6 +896,7 @@
         pctClosed: remainingPct,
         rMultiple,
         pnlUsd,
+        hit: true,
         isClose: true,
         at: new Date().toISOString(),
       });
@@ -838,6 +930,44 @@
     els.tfPositionPreview.textContent = `Posição est.: ${app.formatMoney(pos, 2)}`;
   }
 
+  function renderDraftTpPlan() {
+    if (!els.tfPlanRows) return;
+    els.tfPlanRows.innerHTML = draftTpPlan.map((item, idx) => `
+      <div class="tf-plan-row" data-plan-idx="${idx}">
+        <span class="tf-plan-tag">TP${idx + 1}</span>
+        <input type="number" class="plan-pct-inp" min="1" max="100" step="any" value="${item.pctClosed}" inputmode="decimal" aria-label="% do TP${idx + 1}" />
+        <span class="tf-plan-unit">% @</span>
+        <input type="number" class="plan-r-inp" step="any" value="${item.rMultiple}" inputmode="decimal" aria-label="R do TP${idx + 1}" />
+        <span class="tf-plan-unit">R</span>
+        <button type="button" class="tp-chip-del" data-del-plan="${idx}" title="Remover TP${idx + 1}">×</button>
+      </div>
+    `).join('');
+
+    const totalPct = draftTpPlan.reduce((acc, p) => acc + (Number(p.pctClosed) || 0), 0);
+    els.tfPlanSum.textContent = `${Number(totalPct.toFixed(0))}% planejado`;
+    els.tfPlanSum.className = `tf-plan-sum ${Math.abs(totalPct - 100) < 0.5 ? 'ok' : totalPct > 100 ? 'over' : ''}`;
+
+    els.tfPlanRows.querySelectorAll('.tf-plan-row').forEach(row => {
+      const idx = Number(row.dataset.planIdx);
+      row.querySelector('.plan-pct-inp').addEventListener('input', e => {
+        draftTpPlan[idx].pctClosed = parseFloat(e.target.value) || 0;
+        const sum = draftTpPlan.reduce((acc, p) => acc + (Number(p.pctClosed) || 0), 0);
+        els.tfPlanSum.textContent = `${Number(sum.toFixed(0))}% planejado`;
+        els.tfPlanSum.className = `tf-plan-sum ${Math.abs(sum - 100) < 0.5 ? 'ok' : sum > 100 ? 'over' : ''}`;
+      });
+      row.querySelector('.plan-r-inp').addEventListener('input', e => {
+        draftTpPlan[idx].rMultiple = parseFloat(e.target.value) || 0;
+      });
+    });
+
+    els.tfPlanRows.querySelectorAll('[data-del-plan]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        draftTpPlan.splice(Number(btn.dataset.delPlan), 1);
+        renderDraftTpPlan();
+      });
+    });
+  }
+
   function openNewTradeFromCalc() {
     const st = app.getState();
     els.tfStopPct.value = Number(st.stopPct.toFixed(2));
@@ -851,6 +981,8 @@
       els.tfSideLong.classList.add('active-long');
       els.tfSideShort.classList.remove('active-short');
     }
+    draftTpPlan = (pf.defaultTpPlan || []).map(p => ({ ...p }));
+    renderDraftTpPlan();
     els.balancePanel.classList.add('hidden');
     els.newTradePanel.classList.remove('hidden');
     updateNewTradePreview();
@@ -908,6 +1040,32 @@
     els.tfStopPct.addEventListener('input', updateNewTradePreview);
     els.tfRiskUsd.addEventListener('input', updateNewTradePreview);
 
+    // TP Plan template chips + Add row button
+    document.querySelectorAll('#tpTemplateChips .chip').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const raw = btn.dataset.tpTpl || '';
+        draftTpPlan = raw
+          ? raw.split(',').map(pair => {
+              const [p, r] = pair.split(':').map(Number);
+              return { pctClosed: p, rMultiple: r };
+            })
+          : [];
+        renderDraftTpPlan();
+      });
+    });
+
+    if (els.tfAddPlanRowBtn) {
+      els.tfAddPlanRowBtn.addEventListener('click', () => {
+        const used = draftTpPlan.reduce((acc, p) => acc + (Number(p.pctClosed) || 0), 0);
+        const rem = Math.max(10, Math.min(50, 100 - used));
+        const nextR = draftTpPlan.length > 0
+          ? Number(((draftTpPlan[draftTpPlan.length - 1].rMultiple || 1) + 1).toFixed(1))
+          : 1;
+        draftTpPlan.push({ pctClosed: rem, rMultiple: nextR });
+        renderDraftTpPlan();
+      });
+    }
+
     // Submit new active trade
     els.newTradeForm.addEventListener('submit', e => {
       e.preventDefault();
@@ -922,6 +1080,22 @@
         return;
       }
 
+      const validPlan = draftTpPlan
+        .filter(p => Number(p.pctClosed) > 0 && Number.isFinite(Number(p.rMultiple)))
+        .map(p => ({ pctClosed: Number(p.pctClosed), rMultiple: Number(p.rMultiple) }));
+
+      // Remember last used TP plan for next trades
+      pf.defaultTpPlan = validPlan.map(p => ({ ...p }));
+
+      const plannedTps = validPlan.map(p => ({
+        id: uid(),
+        pctClosed: p.pctClosed,
+        rMultiple: p.rMultiple,
+        pnlUsd: Number((riskUsd * p.rMultiple * (p.pctClosed / 100)).toFixed(2)),
+        hit: false,
+        at: null,
+      }));
+
       pf.trades.push({
         id: uid(),
         openedAt: new Date().toISOString(),
@@ -934,7 +1108,7 @@
         stopPct,
         riskUsd,
         note,
-        tps: [],
+        tps: plannedTps,
       });
 
       els.tfNote.value = '';
