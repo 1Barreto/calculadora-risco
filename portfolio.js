@@ -65,12 +65,33 @@
     setupFilterPills: document.getElementById('setupFilterPills'),
     setupStatsPill: document.getElementById('setupStatsPill'),
     historyTableBody: document.getElementById('historyTableBody'),
+
+    // Calendar
+    calBtnMonth: document.getElementById('calBtnMonth'),
+    calBtnYear: document.getElementById('calBtnYear'),
+    calTodayBtn: document.getElementById('calTodayBtn'),
+    calPrevBtn: document.getElementById('calPrevBtn'),
+    calNextBtn: document.getElementById('calNextBtn'),
+    calPeriodLabel: document.getElementById('calPeriodLabel'),
+    calWeekdays: document.getElementById('calWeekdays'),
+    calGrid: document.getElementById('calGrid'),
+    calSummaryStrip: document.getElementById('calSummaryStrip'),
+    calDayDetail: document.getElementById('calDayDetail'),
+    calDayDetailTitle: document.getElementById('calDayDetailTitle'),
+    calDayDetailBody: document.getElementById('calDayDetailBody'),
+    calCloseDetailBtn: document.getElementById('calCloseDetailBtn'),
   };
 
   let formSide = 'long';
   let flowType = 'deposit';
   let selectedSetupFilter = 'ALL';
   let draftTpPlan = [];
+
+  const todayNow = new Date();
+  let calView = 'month'; // 'month' | 'year'
+  let calYear = todayNow.getFullYear();
+  let calMonth = todayNow.getMonth(); // 0..11
+  let selectedDayKey = null;
 
   let pf = loadPortfolio();
 
@@ -792,6 +813,273 @@
     renderEquityCurve(m);
     renderActiveTrades(m);
     renderHistory(m);
+    renderCalendar();
+  }
+
+  /* ========================================================================
+     Page 3: Trading Calendar (Month Days & Year Months)
+     ======================================================================== */
+
+  const MONTH_NAMES = [
+    'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+    'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  ];
+  const MONTH_SHORT = [
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro',
+  ];
+
+  function toDayKey(dateObj) {
+    const y = dateObj.getFullYear();
+    const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+    const d = String(dateObj.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+
+  function renderCalendarSummary(tradesInPeriod, bucketValues, bucketLabel) {
+    if (!els.calSummaryStrip) return;
+    let totalPnl = 0;
+    let totalR = 0;
+    let wins = 0;
+    let losses = 0;
+    tradesInPeriod.forEach(t => {
+      const s = getTradeStats(t);
+      totalPnl += s.pnlUsd;
+      totalR += s.totalR;
+      if (s.pnlUsd > 0.005) wins++;
+      else if (s.pnlUsd < -0.005) losses++;
+    });
+
+    const posBuckets = bucketValues.filter(v => v > 0.005).length;
+    const negBuckets = bucketValues.filter(v => v < -0.005).length;
+    const best = bucketValues.length ? Math.max(...bucketValues) : 0;
+    const worst = bucketValues.length ? Math.min(...bucketValues) : 0;
+    const decided = wins + losses;
+    const wr = decided > 0 ? `${((wins / decided) * 100).toFixed(0)}%` : '—';
+
+    const pnlCls = totalPnl > 0.005 ? 'value-emerald' : totalPnl < -0.005 ? 'value-coral' : '';
+    const pnlSign = totalPnl > 0 ? '+' : '';
+    const rSign = totalR > 0 ? '+' : '';
+
+    els.calSummaryStrip.innerHTML = `
+      <div class="cal-stat">
+        <span class="cal-stat-label">PnL líquido</span>
+        <span class="cal-stat-val ${pnlCls}">${pnlSign}${app.formatMoney(totalPnl, 2)}</span>
+      </div>
+      <div class="cal-stat">
+        <span class="cal-stat-label">Resultado (R)</span>
+        <span class="cal-stat-val ${pnlCls}">${rSign}${totalR.toFixed(2)}R</span>
+      </div>
+      <div class="cal-stat">
+        <span class="cal-stat-label">${bucketLabel}</span>
+        <span class="cal-stat-val"><span class="value-emerald">${posBuckets}W</span> / <span class="value-coral">${negBuckets}L</span></span>
+      </div>
+      <div class="cal-stat">
+        <span class="cal-stat-label">Melhor</span>
+        <span class="cal-stat-val ${best > 0 ? 'value-emerald' : ''}">${best > 0 ? '+' : ''}${app.formatMoney(best, 2)}</span>
+      </div>
+      <div class="cal-stat">
+        <span class="cal-stat-label">Pior</span>
+        <span class="cal-stat-val ${worst < 0 ? 'value-coral' : ''}">${app.formatMoney(worst, 2)}</span>
+      </div>
+      <div class="cal-stat">
+        <span class="cal-stat-label">Trades · Win Rate</span>
+        <span class="cal-stat-val">${tradesInPeriod.length} · ${wr}</span>
+      </div>
+    `;
+  }
+
+  function renderDayDetail(dayKey, dayTrades) {
+    if (!els.calDayDetail) return;
+    if (!dayKey || !dayTrades || dayTrades.length === 0) {
+      els.calDayDetail.classList.add('hidden');
+      return;
+    }
+    const [y, m, d] = dayKey.split('-');
+    els.calDayDetailTitle.textContent = `Trades encerrados em ${d}/${m}/${y} (${dayTrades.length})`;
+    els.calDayDetailBody.innerHTML = dayTrades.map(t => {
+      const s = getTradeStats(t);
+      const dt = new Date(t.closedAt || t.openedAt);
+      const timeStr = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      const badgeCls = s.pnlUsd > 0.005 ? 'win' : s.pnlUsd < -0.005 ? 'loss' : 'be';
+      const rSign = s.totalR > 0 ? '+' : '';
+      const usdSign = s.pnlUsd > 0 ? '+' : '';
+      return `
+        <tr>
+          <td style="color:var(--text-secondary)">${timeStr}</td>
+          <td>
+            <span class="stop-cell">
+              ${escapeHtml(t.symbol)}
+              <span class="side-pill ${t.side}">${t.side === 'short' ? 'S' : 'L'}</span>
+            </span>
+          </td>
+          <td><span class="setup-pill">${escapeHtml(t.setup)}</span></td>
+          <td class="num">${app.formatStopLabel(t.stopPct)}</td>
+          <td class="num">${app.formatMoney(t.riskUsd, 2)}</td>
+          <td class="num"><span class="outcome-badge ${badgeCls}">${rSign}${s.totalR.toFixed(2)}R</span></td>
+          <td class="num ${s.pnlUsd > 0.005 ? 'profit-text' : s.pnlUsd < -0.005 ? 'loss-text' : ''}">
+            ${usdSign}${app.formatMoney(s.pnlUsd, 2)}
+          </td>
+        </tr>
+      `;
+    }).join('');
+    els.calDayDetail.classList.remove('hidden');
+  }
+
+  function renderCalendar() {
+    if (!els.calGrid) return;
+    const closed = pf.trades.filter(t => t.status === 'closed');
+    const baseCap = Math.max(0.01, pf.initialBalance + pf.cashflows.reduce(
+      (acc, cf) => acc + (cf.type === 'withdraw' ? -Math.abs(cf.amount) : Math.abs(cf.amount)), 0
+    ));
+    const todayKey = toDayKey(new Date());
+
+    els.calBtnMonth.classList.toggle('active', calView === 'month');
+    els.calBtnYear.classList.toggle('active', calView === 'year');
+
+    if (calView === 'month') {
+      els.calWeekdays.classList.remove('hidden');
+      els.calGrid.classList.remove('is-year');
+      els.calPeriodLabel.textContent = `${MONTH_NAMES[calMonth]} de ${calYear}`;
+
+      // Map trades in this month by YYYY-MM-DD
+      const byDay = {};
+      const monthTrades = [];
+      closed.forEach(t => {
+        const d = new Date(t.closedAt || t.openedAt);
+        if (d.getFullYear() === calYear && d.getMonth() === calMonth) {
+          const key = toDayKey(d);
+          if (!byDay[key]) byDay[key] = [];
+          byDay[key].push(t);
+          monthTrades.push(t);
+        }
+      });
+
+      const firstWeekday = new Date(calYear, calMonth, 1).getDay(); // 0=Sun..6=Sat
+      const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+      const totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+
+      const dayPnls = [];
+      let html = '';
+      for (let i = 0; i < totalCells; i++) {
+        const dayNum = i - firstWeekday + 1;
+        if (dayNum < 1 || dayNum > daysInMonth) {
+          html += `<div class="cal-cell is-empty"></div>`;
+          continue;
+        }
+        const key = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(dayNum).padStart(2, '0')}`;
+        const trades = byDay[key] || [];
+        const isToday = key === todayKey;
+        const isSelected = key === selectedDayKey;
+
+        if (trades.length === 0) {
+          html += `
+            <div class="cal-cell ${isToday ? 'is-today' : ''}">
+              <span class="cal-day-num">${dayNum}</span>
+            </div>
+          `;
+        } else {
+          let pnl = 0;
+          let sumR = 0;
+          trades.forEach(t => {
+            const s = getTradeStats(t);
+            pnl += s.pnlUsd;
+            sumR += s.totalR;
+          });
+          dayPnls.push(pnl);
+          const pct = (pnl / baseCap) * 100;
+          const stateCls = pnl > 0.005 ? 'is-pos' : pnl < -0.005 ? 'is-neg' : 'is-be';
+          const sign = pnl > 0 ? '+' : '';
+          const rSign = sumR > 0 ? '+' : '';
+          html += `
+            <button type="button" class="cal-cell is-clickable ${stateCls} ${isToday ? 'is-today' : ''} ${isSelected ? 'is-selected' : ''}" data-cal-day="${key}">
+              <span class="cal-day-num">${dayNum}</span>
+              <span class="cal-pnl">${sign}${app.formatMoney(pnl, 2)}</span>
+              <span class="cal-sub">${rSign}${sumR.toFixed(1)}R · ${sign}${pct.toFixed(1)}%</span>
+              <span class="cal-trades-count">${trades.length} ${trades.length === 1 ? 'trade' : 'trades'}</span>
+            </button>
+          `;
+        }
+      }
+
+      els.calGrid.innerHTML = html;
+      renderCalendarSummary(monthTrades, dayPnls, 'Dias (W/L)');
+      renderDayDetail(selectedDayKey, selectedDayKey ? byDay[selectedDayKey] : null);
+
+      els.calGrid.querySelectorAll('[data-cal-day]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const key = btn.dataset.calDay;
+          selectedDayKey = selectedDayKey === key ? null : key;
+          renderCalendar();
+        });
+      });
+    } else {
+      // Year view: 12 months
+      els.calWeekdays.classList.add('hidden');
+      els.calGrid.classList.add('is-year');
+      els.calPeriodLabel.textContent = String(calYear);
+      els.calDayDetail.classList.add('hidden');
+
+      const byMonth = Array.from({ length: 12 }, () => []);
+      const yearTrades = [];
+      closed.forEach(t => {
+        const d = new Date(t.closedAt || t.openedAt);
+        if (d.getFullYear() === calYear) {
+          byMonth[d.getMonth()].push(t);
+          yearTrades.push(t);
+        }
+      });
+
+      const curNow = new Date();
+      const monthPnls = [];
+      els.calGrid.innerHTML = byMonth.map((trades, mIdx) => {
+        const isCurrentMonth = curNow.getFullYear() === calYear && curNow.getMonth() === mIdx;
+        if (trades.length === 0) {
+          return `
+            <button type="button" class="cal-cell is-clickable ${isCurrentMonth ? 'is-today' : ''}" data-cal-month="${mIdx}">
+              <span class="cal-day-num">${MONTH_SHORT[mIdx]}</span>
+              <span class="cal-trades-count">Sem trades</span>
+            </button>
+          `;
+        }
+        let pnl = 0;
+        let sumR = 0;
+        let w = 0;
+        let l = 0;
+        trades.forEach(t => {
+          const s = getTradeStats(t);
+          pnl += s.pnlUsd;
+          sumR += s.totalR;
+          if (s.pnlUsd > 0.005) w++;
+          else if (s.pnlUsd < -0.005) l++;
+        });
+        monthPnls.push(pnl);
+        const pct = (pnl / baseCap) * 100;
+        const stateCls = pnl > 0.005 ? 'is-pos' : pnl < -0.005 ? 'is-neg' : 'is-be';
+        const sign = pnl > 0 ? '+' : '';
+        const rSign = sumR > 0 ? '+' : '';
+        const wr = (w + l) > 0 ? `${((w / (w + l)) * 100).toFixed(0)}% WR` : '—';
+        return `
+          <button type="button" class="cal-cell is-clickable ${stateCls} ${isCurrentMonth ? 'is-today' : ''}" data-cal-month="${mIdx}">
+            <span class="cal-day-num">${MONTH_SHORT[mIdx]}</span>
+            <span class="cal-pnl">${sign}${app.formatMoney(pnl, 2)}</span>
+            <span class="cal-sub">${rSign}${sumR.toFixed(1)}R · ${sign}${pct.toFixed(1)}%</span>
+            <span class="cal-trades-count">${trades.length} ${trades.length === 1 ? 'trade' : 'trades'} · ${wr}</span>
+          </button>
+        `;
+      }).join('');
+
+      renderCalendarSummary(yearTrades, monthPnls, 'Meses (W/L)');
+
+      els.calGrid.querySelectorAll('[data-cal-month]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          calMonth = Number(btn.dataset.calMonth);
+          calView = 'month';
+          selectedDayKey = null;
+          renderCalendar();
+        });
+      });
+    }
   }
 
   /* ========================================================================
@@ -1227,10 +1515,64 @@
         els.importBackupFile.value = '';
       }
     });
+    // Calendar controls
+    if (els.calBtnMonth) {
+      els.calBtnMonth.addEventListener('click', () => {
+        calView = 'month';
+        renderCalendar();
+      });
+    }
+    if (els.calBtnYear) {
+      els.calBtnYear.addEventListener('click', () => {
+        calView = 'year';
+        selectedDayKey = null;
+        renderCalendar();
+      });
+    }
+    if (els.calPrevBtn) {
+      els.calPrevBtn.addEventListener('click', () => {
+        selectedDayKey = null;
+        if (calView === 'month') {
+          calMonth--;
+          if (calMonth < 0) { calMonth = 11; calYear--; }
+        } else {
+          calYear--;
+        }
+        renderCalendar();
+      });
+    }
+    if (els.calNextBtn) {
+      els.calNextBtn.addEventListener('click', () => {
+        selectedDayKey = null;
+        if (calView === 'month') {
+          calMonth++;
+          if (calMonth > 11) { calMonth = 0; calYear++; }
+        } else {
+          calYear++;
+        }
+        renderCalendar();
+      });
+    }
+    if (els.calTodayBtn) {
+      els.calTodayBtn.addEventListener('click', () => {
+        const now = new Date();
+        calYear = now.getFullYear();
+        calMonth = now.getMonth();
+        selectedDayKey = null;
+        renderCalendar();
+      });
+    }
+    if (els.calCloseDetailBtn) {
+      els.calCloseDetailBtn.addEventListener('click', () => {
+        selectedDayKey = null;
+        renderCalendar();
+      });
+    }
   }
 
   window.PortfolioApp = {
     render: renderPortfolio,
+    renderCalendar,
     openNewTradeFromCalc,
   };
 

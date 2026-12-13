@@ -49,8 +49,10 @@ const els = {
   // Navigation pages
   navPageCalc: document.getElementById('navPageCalc'),
   navPagePortfolio: document.getElementById('navPagePortfolio'),
+  navPageCalendar: document.getElementById('navPageCalendar'),
   viewCalculator: document.getElementById('viewCalculator'),
   viewPortfolio: document.getElementById('viewPortfolio'),
+  viewCalendar: document.getElementById('viewCalendar'),
   quickLogTradeBtn: document.getElementById('quickLogTradeBtn'),
 
   navModeRisk: document.getElementById('navModeRisk'),
@@ -1077,21 +1079,33 @@ async function copyText(text, message) {
 let currentPage = 'calculator';
 
 function setPage(page) {
-  currentPage = page === 'portfolio' ? 'portfolio' : 'calculator';
+  currentPage = ['calculator', 'portfolio', 'calendar'].includes(page) ? page : 'calculator';
   const isCalc = currentPage === 'calculator';
+  const isPortfolio = currentPage === 'portfolio';
+  const isCalendar = currentPage === 'calendar';
+
   els.viewCalculator.classList.toggle('hidden', !isCalc);
-  els.viewPortfolio.classList.toggle('hidden', isCalc);
+  els.viewPortfolio.classList.toggle('hidden', !isPortfolio);
+  if (els.viewCalendar) els.viewCalendar.classList.toggle('hidden', !isCalendar);
+
   els.navPageCalc.classList.toggle('active', isCalc);
-  els.navPagePortfolio.classList.toggle('active', !isCalc);
+  els.navPagePortfolio.classList.toggle('active', isPortfolio);
+  if (els.navPageCalendar) els.navPageCalendar.classList.toggle('active', isCalendar);
   els.appShell.classList.remove('mobile-open');
 
   if (isCalc) {
     renderModeUI();
-  } else {
+  } else if (isPortfolio) {
     els.breadcrumbMode.textContent = 'Carteira & Trades';
     els.breadcrumbSub.textContent = 'Evolução de saldo, trades ativos e histórico por setup';
     if (window.PortfolioApp && typeof window.PortfolioApp.render === 'function') {
       window.PortfolioApp.render();
+    }
+  } else if (isCalendar) {
+    els.breadcrumbMode.textContent = 'Calendário';
+    els.breadcrumbSub.textContent = 'Progresso diário e mensal de PnL';
+    if (window.PortfolioApp && typeof window.PortfolioApp.renderCalendar === 'function') {
+      window.PortfolioApp.renderCalendar();
     }
   }
 }
@@ -1163,6 +1177,7 @@ function bindEvents() {
   // Page navigation
   els.navPageCalc.addEventListener('click', () => setPage('calculator'));
   els.navPagePortfolio.addEventListener('click', () => setPage('portfolio'));
+  if (els.navPageCalendar) els.navPageCalendar.addEventListener('click', () => setPage('calendar'));
 
   if (els.quickLogTradeBtn) {
     els.quickLogTradeBtn.addEventListener('click', () => {
