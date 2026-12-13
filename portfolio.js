@@ -138,9 +138,11 @@
     const hitTps = tps.filter(t => t.hit !== false);
     const closedPct = Math.min(100, hitTps.reduce((acc, t) => acc + (Number(t.pctClosed) || 0), 0));
     const remainingPct = Math.max(0, Number((100 - closedPct).toFixed(2)));
+    const plannedPct = Math.min(100, tps.reduce((acc, t) => acc + (Number(t.pctClosed) || 0), 0));
+    const unplannedPct = Math.max(0, Number((100 - plannedPct).toFixed(2)));
     const pnlUsd = hitTps.reduce((acc, t) => acc + (Number(t.pnlUsd) || 0), 0);
     const totalR = trade.riskUsd > 0 ? pnlUsd / trade.riskUsd : 0;
-    return { closedPct, remainingPct, pnlUsd, totalR };
+    return { closedPct, remainingPct, plannedPct, unplannedPct, pnlUsd, totalR };
   }
 
   function getPortfolioMetrics() {
@@ -389,7 +391,8 @@
     els.activeTradesList.innerHTML = m.activeTrades.map(t => {
       const s = getTradeStats(t);
       const tps = Array.isArray(t.tps) ? t.tps : [];
-      const defaultPct = Math.min(50, s.remainingPct);
+      const restTargetPct = s.unplannedPct > 0 ? s.unplannedPct : s.remainingPct;
+      const defaultPct = Math.min(50, restTargetPct);
       const defaultR = 2;
       const previewUsd = t.riskUsd * defaultR * (defaultPct / 100);
       const stopRemLoss = t.riskUsd * (s.remainingPct / 100);
@@ -458,13 +461,13 @@
           ${tpChipsHtml}
 
           <!-- Inline TP Form (in R multiple) -->
-          <div class="tc-tp-form" data-tp-box="${t.id}" data-risk="${t.riskUsd}" data-rem="${s.remainingPct}">
+          <div class="tc-tp-form" data-tp-box="${t.id}" data-risk="${t.riskUsd}" data-rem="${restTargetPct}">
             <div class="tc-tp-row">
               <div class="quick-chips">
                 <button type="button" class="chip" data-tp-pct="25">25%</button>
                 <button type="button" class="chip" data-tp-pct="50">50%</button>
                 <button type="button" class="chip" data-tp-pct="75">75%</button>
-                <button type="button" class="chip" data-tp-pct="${s.remainingPct}">100% rest.</button>
+                <button type="button" class="chip" data-tp-pct="${restTargetPct}" title="Preencher o que falta para completar 100% da posição">${Number(restTargetPct.toFixed(0))}% rest.</button>
               </div>
               <div class="quick-chips" style="margin-left:auto">
                 <button type="button" class="chip" data-tp-r="1">1R</button>
@@ -474,8 +477,8 @@
               </div>
             </div>
             <div class="tc-tp-row">
-              <div class="tc-mini-field" title="% da posição total a fechar">
-                <input type="number" class="tp-pct-input" min="1" max="${s.remainingPct}" step="any" value="${defaultPct}" inputmode="decimal" />
+              <div class="tc-mini-field" title="% da posição inicial">
+                <input type="number" class="tp-pct-input" min="1" max="${restTargetPct}" step="any" value="${defaultPct}" inputmode="decimal" />
                 <span>%</span>
               </div>
               <div class="tc-mini-field" title="Múltiplo de risco atingido (ex: 2 = 2R)">
@@ -483,8 +486,10 @@
                 <span>R</span>
               </div>
               <span class="tc-tp-preview">+${app.formatMoney(previewUsd, 2)}</span>
-              <button type="button" class="tc-plan-tp-btn" data-plan-tp="${t.id}" title="Adicionar à lista de TPs pré-setados (sem marcar ainda)">+ Pré-setar</button>
-              <button type="button" class="tc-add-tp-btn" data-add-tp="${t.id}" title="Registrar que já bateu este TP">+ Já bateu</button>
+              <div class="tc-tp-btns">
+                <button type="button" class="tc-plan-tp-btn" data-plan-tp="${t.id}" title="Adicionar à lista de TPs pré-setados (sem marcar ainda)">+ Pré-setar</button>
+                <button type="button" class="tc-add-tp-btn" data-add-tp="${t.id}" title="Registrar que já bateu este TP">+ Já bateu</button>
+              </div>
             </div>
           </div>
 
@@ -806,23 +811,37 @@
       return;
     }
 
-    const clampedPct = hit ? Math.min(s.remainingPct, pctClosed) : Math.min(100, pctClosed);
+    if (!hit) {
+      if (s.unplannedPct <= 0.05) {
+        app.showToast('Você já planejou 100% da posição nos TPs acima.');
+        return;
+      }
+      const clampedPlan = Math.min(s.unplannedPct, pctClosed);
+      const planPnl = Number((trade.riskUsd * rMultiple * (clampedPlan / 100)).toFixed(2));
+      trade.tps.push({
+        id: uid(),
+        pctClosed: clampedPlan,
+        rMultiple,
+        pnlUsd: planPnl,
+        hit: false,
+        at: new Date().toISOString(),
+      });
+      savePortfolio();
+      renderPortfolio();
+      app.showToast(`TP pré-setado: ${Number(clampedPlan.toFixed(0))}% @ ${rMultiple}R (${planPnl >= 0 ? '+' : ''}${app.formatMoney(planPnl, 2)}).`);
+      return;
+    }
+
+    const clampedPct = Math.min(s.remainingPct, pctClosed);
     const pnlUsd = Number((trade.riskUsd * rMultiple * (clampedPct / 100)).toFixed(2));
     trade.tps.push({
       id: uid(),
       pctClosed: clampedPct,
       rMultiple,
       pnlUsd,
-      hit,
+      hit: true,
       at: new Date().toISOString(),
     });
-
-    if (!hit) {
-      savePortfolio();
-      renderPortfolio();
-      app.showToast(`TP pré-setado: ${Number(clampedPct.toFixed(0))}% @ ${rMultiple}R.`);
-      return;
-    }
 
     const after = getTradeStats(trade);
     if (after.remainingPct <= 0.05) {

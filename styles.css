@@ -2882,3 +2882,9 @@ input[type="number"] {
   color: var(--text-primary);
   border-color: var(--border-strong);
 }
+
+.tc-tp-btns {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
